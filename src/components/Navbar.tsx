@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Activity, Download, ExternalLink, LogOut, User } from "lucide-react";
+import { Download, ExternalLink, LogOut, User } from "lucide-react";
 import type { Incident, SessionUser } from "@/types/incident";
 
 export type WorkspaceTab = "replay" | "ingest" | "gameday" | "architecture";
@@ -38,24 +38,38 @@ export function Navbar({
   onSignOut
 }: NavbarProps) {
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-800/70 bg-[#090D16]/90 backdrop-blur">
+    <header className="sticky top-0 z-30 border-b border-[#E5E5E0] bg-white/90 backdrop-blur">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-        {/* Left: Wordmark + Compact Scenario Picker */}
-        <div className="flex min-w-0 items-center gap-3">
+        {/* Left: Crisp Architectural Mark + Scenario Picker */}
+        <div className="flex min-w-0 items-center gap-2.5">
           <button
             type="button"
             onClick={() => onSelectTab("replay")}
             className="flex items-center gap-2 text-left"
           >
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-cyan-500/30 bg-cyan-500/10 text-cyan-300">
-              <Activity className="h-4 w-4" />
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#111110]">
+              <svg
+                viewBox="0 0 24 24"
+                className="h-4 w-4"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M3 13H7.5L10 6.5L13.5 17.5L16 11.5H21"
+                  stroke="#FFFFFF"
+                  strokeWidth="2.1"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <circle cx="13.5" cy="17.5" r="1.7" fill="#EF4444" />
+              </svg>
             </span>
-            <span className="text-sm font-semibold tracking-tight text-white">
+            <span className="text-sm font-semibold tracking-[-0.02em] text-[#111110]">
               Faultline
             </span>
           </button>
 
-          <span className="hidden text-slate-700 sm:inline">/</span>
+          <span className="hidden text-[#D6D6CE] sm:inline">/</span>
 
           <label htmlFor="incident-select" className="sr-only">
             Select incident scenario
@@ -64,7 +78,7 @@ export function Navbar({
             id="incident-select"
             value={selectedSlug}
             onChange={(e) => onSelectIncident(e.target.value)}
-            className="max-w-[200px] truncate rounded-md border border-slate-800 bg-[#0D1320] px-2.5 py-1 text-xs text-slate-200 transition hover:border-slate-700 focus:border-cyan-500 focus:outline-none sm:max-w-[250px]"
+            className="max-w-[190px] truncate rounded-md border border-[#E2E2DC] bg-[#F7F7F4] px-2.5 py-1 text-xs font-medium text-[#111110] transition hover:border-[#C8C8BE] focus:border-[#111110] focus:outline-none sm:max-w-[260px]"
           >
             {incidents.map((item) => (
               <option key={item.slug} value={item.slug}>
@@ -74,10 +88,10 @@ export function Navbar({
           </select>
         </div>
 
-        {/* Center: 3 Calm Mode Tabs */}
+        {/* Center: Tactile Segmented Mode Switcher */}
         <nav
           aria-label="Workspace modes"
-          className="hidden items-center gap-1 rounded-lg border border-slate-800/80 bg-[#0D1320] p-0.5 md:flex"
+          className="hidden items-center gap-0.5 rounded-lg border border-[#E5E5E0] bg-[#F1F1EC] p-0.5 md:flex"
         >
           {NAV_ITEMS.map((item) => {
             const active = activeTab === item.id;
@@ -86,10 +100,10 @@ export function Navbar({
                 key={item.id}
                 type="button"
                 onClick={() => onSelectTab(item.id)}
-                className={`rounded-md px-3 py-1 text-xs font-medium transition ${
+                className={`rounded-md px-3.5 py-1 text-xs font-medium transition ${
                   active
-                    ? "bg-slate-800 text-white"
-                    : "text-slate-400 hover:text-slate-200"
+                    ? "bg-white text-[#111110] shadow-[0_1px_2px_rgba(17,17,16,0.06)]"
+                    : "text-[#57564F] hover:text-[#111110]"
                 }`}
               >
                 {item.label}
@@ -99,12 +113,12 @@ export function Navbar({
         </nav>
 
         {/* Right: Quiet Actions + Auth */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={onExportMarkdown}
             title="Export COE Markdown"
-            className="hidden items-center gap-1 rounded-md px-2.5 py-1.5 text-xs text-slate-400 transition hover:bg-slate-800/70 hover:text-slate-100 sm:inline-flex"
+            className="hidden items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium text-[#57564F] transition hover:bg-[#F1F1EC] hover:text-[#111110] sm:inline-flex"
           >
             <Download className="h-3.5 w-3.5" />
             <span>Export</span>
@@ -113,7 +127,7 @@ export function Navbar({
           {canShareReport && (
             <Link
               href={`/share/${selectedSlug}`}
-              className="hidden items-center gap-1 rounded-md px-2.5 py-1.5 text-xs text-slate-400 transition hover:bg-slate-800/70 hover:text-cyan-200 sm:inline-flex"
+              className="hidden items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium text-[#57564F] transition hover:bg-[#F1F1EC] hover:text-[#111110] sm:inline-flex"
             >
               <span>COE</span>
               <ExternalLink className="h-3 w-3" />
@@ -124,18 +138,18 @@ export function Navbar({
             <button
               type="button"
               onClick={onSignOut}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-800 bg-[#0D1320] px-2.5 py-1 text-xs text-slate-300 transition hover:border-slate-700 hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#E2E2DC] bg-white px-2.5 py-1 text-xs font-medium text-[#111110] transition hover:bg-[#F7F7F4]"
             >
-              <LogOut className="h-3.5 w-3.5 text-slate-400" />
+              <LogOut className="h-3.5 w-3.5 text-[#57564F]" />
               <span className="hidden sm:inline">{user.name || user.email}</span>
             </button>
           ) : (
             <button
               type="button"
               onClick={onOpenAuth}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-800 bg-[#0D1320] px-2.5 py-1 text-xs font-medium text-slate-300 transition hover:border-slate-700 hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#E2E2DC] bg-white px-2.5 py-1 text-xs font-medium text-[#111110] shadow-[0_1px_2px_rgba(17,17,16,0.03)] transition hover:border-[#C8C8BE] hover:bg-[#FAFAF8]"
             >
-              <User className="h-3.5 w-3.5 text-cyan-400" />
+              <User className="h-3.5 w-3.5 text-[#57564F]" />
               <span>Sign in</span>
             </button>
           )}
@@ -143,7 +157,7 @@ export function Navbar({
       </div>
 
       {/* Mobile Nav Strip */}
-      <div className="flex items-center justify-center gap-1 border-t border-slate-800/60 px-4 py-1.5 md:hidden">
+      <div className="flex items-center justify-center gap-1 border-t border-[#E5E5E0] bg-[#FAFAF8] px-4 py-1.5 md:hidden">
         {NAV_ITEMS.map((item) => {
           const active = activeTab === item.id;
           return (
@@ -152,7 +166,9 @@ export function Navbar({
               type="button"
               onClick={() => onSelectTab(item.id)}
               className={`rounded-md px-3 py-1 text-xs font-medium transition ${
-                active ? "bg-slate-800 text-white" : "text-slate-400"
+                active
+                  ? "bg-white text-[#111110] shadow-xs"
+                  : "text-[#57564F]"
               }`}
             >
               {item.label}

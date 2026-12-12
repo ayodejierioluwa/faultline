@@ -11,10 +11,10 @@ interface TimelineFeedProps {
 }
 
 const STATE_DOT: Record<ServiceState, string> = {
-  healthy: "bg-emerald-400",
-  degraded: "bg-amber-400",
-  failing: "bg-rose-400",
-  recovering: "bg-cyan-400"
+  healthy: "bg-emerald-500",
+  degraded: "bg-amber-500",
+  failing: "bg-red-500",
+  recovering: "bg-blue-500"
 };
 
 export function TimelineFeed({
@@ -36,35 +36,41 @@ export function TimelineFeed({
 
   return (
     <div className="flex h-full flex-col gap-3">
-      {/* Focused Spotlight Card for Current Moment */}
+      {/* Focused Spotlight Card for Current Frame */}
       {activeEvent && (
-        <div className="rounded-2xl border border-slate-800/90 bg-[#0D1320] p-4">
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-cyan-300 tabular-nums">
+        <div className="rounded-xl border border-[#E5E5E0] bg-white p-4 shadow-[0_1px_2px_rgba(17,17,16,0.03)]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium text-[#57564F] tabular-nums">
               <span
                 className={`h-2 w-2 rounded-full ${STATE_DOT[activeEvent.service_state]}`}
               />
-              {formatOffsetClock(activeEvent.offset_seconds)} · {activeEvent.service_key}
+              <span className="text-[#111110]">
+                {formatOffsetClock(activeEvent.offset_seconds)}
+              </span>
+              <span>·</span>
+              <span>{activeEvent.service_key}</span>
             </span>
             {activeEvent.metric_label && activeEvent.metric_value && (
-              <span className="font-mono text-[11px] text-slate-300 tabular-nums">
+              <span className="rounded border border-[#E5E5E0] bg-[#F7F7F4] px-2 py-0.5 font-mono text-[11px] text-[#57564F] tabular-nums">
                 {activeEvent.metric_label}:{" "}
-                <strong className="text-white">{activeEvent.metric_value}</strong>
+                <strong className="font-semibold text-[#111110]">
+                  {activeEvent.metric_value}
+                </strong>
               </span>
             )}
           </div>
-          <h2 className="mt-2 text-sm font-semibold text-white">
+          <h2 className="mt-2.5 text-sm font-semibold tracking-[-0.01em] text-[#111110]">
             {activeEvent.title}
           </h2>
-          <p className="mt-1 text-xs leading-relaxed text-slate-400">
+          <p className="mt-1 text-xs leading-relaxed text-[#57564F]">
             {activeEvent.detail}
           </p>
         </div>
       )}
 
-      {/* Quiet Borderless Scannable Timeline List */}
-      <div className="flex-1 rounded-2xl border border-slate-800/70 bg-[#0D1320]/60 p-2">
-        <div className="max-h-[250px] space-y-0.5 overflow-y-auto pr-1">
+      {/* Editorial Vertical Timeline Rail */}
+      <div className="flex-1 rounded-xl border border-[#E5E5E0] bg-white/80 p-2">
+        <div className="max-h-[268px] space-y-0.5 overflow-y-auto pr-1">
           {filtered.map((ev, idx) => {
             const isReached = ev.offset_seconds <= currentSeconds;
             const isCurrent = idx === activeIdx;
@@ -76,16 +82,16 @@ export function TimelineFeed({
                 onClick={() => onJumpToEvent(ev.offset_seconds)}
                 className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition ${
                   isCurrent
-                    ? "bg-slate-800/90 text-white"
+                    ? "bg-[#F1F1EC] text-[#111110]"
                     : isReached
-                    ? "text-slate-300 hover:bg-slate-800/40"
-                    : "text-slate-500 opacity-60 hover:bg-slate-800/30 hover:opacity-95"
+                    ? "text-[#111110] hover:bg-[#F7F7F4]"
+                    : "text-[#8A8980] opacity-70 hover:bg-[#F7F7F4] hover:opacity-100"
                 }`}
               >
                 <span
                   className={`h-1.5 w-1.5 shrink-0 rounded-full ${STATE_DOT[ev.service_state]}`}
                 />
-                <span className="w-14 shrink-0 font-mono text-[11px] text-slate-400 tabular-nums">
+                <span className="w-14 shrink-0 font-mono text-[11px] text-[#57564F] tabular-nums">
                   {formatOffsetClock(ev.offset_seconds)}
                 </span>
                 <span className="min-w-0 flex-1 truncate text-xs font-medium">

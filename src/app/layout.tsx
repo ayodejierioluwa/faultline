@@ -1,9 +1,22 @@
 import type { Metadata } from "next";
+import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { headers } from "next/headers";
 import "./globals.css";
 
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-sans"
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-mono"
+});
+
 export const metadata: Metadata = {
-  title: "Faultline — Interactive Incident Replay & Living Runbook OS",
+  title: "Faultline — Incident Replay & Living Runbook Studio",
   description:
     "Turn raw cloud logs and war-room timelines into interactive blast-radius replays and timed GameDay drills on AWS Amplify Gen 3."
 };
@@ -17,14 +30,16 @@ export default async function RootLayout({
   const nonce = headerList.get("x-nonce") ?? undefined;
 
   return (
-    <html lang="en" className="dark">
+    <html
+      lang="en"
+      className={`${plusJakarta.variable} ${jetbrainsMono.variable}`}
+    >
       <body
         data-csp-nonce={nonce ? "active" : "none"}
-        className="min-h-screen bg-[#090D16] text-slate-100 selection:bg-cyan-500/30 selection:text-cyan-100"
+        className="min-h-screen bg-[#F7F7F4] font-sans text-[#111110] antialiased selection:bg-[#111110] selection:text-white"
       >
         {children}
       </body>
     </html>
   );
 }
-

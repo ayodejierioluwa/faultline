@@ -31,20 +31,20 @@ export function ArchitecturePanel() {
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="rounded-xl border border-slate-800 bg-[#101726] p-6">
+    <div className="space-y-5">
+      <div className="rounded-xl border border-[#E5E5E0] bg-white p-6 shadow-[0_1px_2px_rgba(17,17,16,0.03)]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-semibold text-white">
+            <h2 className="text-base font-semibold text-[#111110]">
               AWS Amplify Gen 3 Architecture &amp; Cost Profile
             </h2>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-[#57564F]">
               Built with the official AWS Agent Toolkit (`aws-amplify` v3 skill)
               on Next.js App Router, Managed PostgreSQL 17, PostgREST Data API,
               and Better Auth.
             </p>
           </div>
-          <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-mono text-xs font-semibold text-emerald-300">
+          <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 font-mono text-xs font-semibold text-emerald-700">
             $0.00 / month · Amplify Basic Plan
           </span>
         </div>
@@ -55,15 +55,15 @@ export function ArchitecturePanel() {
             return (
               <div
                 key={pillar.title}
-                className="rounded-xl border border-slate-800 bg-[#090D16] p-4"
+                className="rounded-xl border border-[#E5E5E0] bg-[#FAFAF8] p-4"
               >
-                <div className="flex items-center gap-2 text-cyan-300">
-                  <Icon className="h-4 w-4" />
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-white">
+                <div className="flex items-center gap-2 text-[#111110]">
+                  <Icon className="h-4 w-4 text-[#57564F]" />
+                  <h3 className="text-xs font-semibold uppercase tracking-wide">
                     {pillar.title}
                   </h3>
                 </div>
-                <p className="mt-2 text-xs leading-relaxed text-slate-400">
+                <p className="mt-2 text-xs leading-relaxed text-[#57564F]">
                   {pillar.detail}
                 </p>
               </div>
@@ -72,14 +72,14 @@ export function ArchitecturePanel() {
         </div>
       </div>
 
-      <div className="rounded-xl border border-slate-800 bg-[#101726] p-6">
-        <div className="flex items-center gap-2 text-white">
-          <Terminal className="h-4 w-4 text-cyan-400" />
+      <div className="rounded-xl border border-[#E5E5E0] bg-white p-6 shadow-[0_1px_2px_rgba(17,17,16,0.03)]">
+        <div className="flex items-center gap-2 text-[#111110]">
+          <Terminal className="h-4 w-4 text-[#57564F]" />
           <h3 className="text-sm font-semibold">
             Security &amp; Verification Guarantees
           </h3>
         </div>
-        <ul className="mt-3 grid gap-2 text-xs text-slate-300 sm:grid-cols-2">
+        <ul className="mt-3 grid gap-2 text-xs text-[#57564F] sm:grid-cols-2">
           {[
             "RLS enabled on all 6 tables in public schema",
             "Explicit GRANTs for anon (read-only public) and authenticated",
@@ -89,7 +89,7 @@ export function ArchitecturePanel() {
             "Per-request nonce CSP + X-Frame-Options: DENY + nosniff"
           ].map((item) => (
             <li key={item} className="flex items-center gap-2">
-              <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+              <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
               <span>{item}</span>
             </li>
           ))}
@@ -98,4 +98,3 @@ export function ArchitecturePanel() {
     </div>
   );
 }
-

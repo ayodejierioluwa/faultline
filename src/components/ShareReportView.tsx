@@ -69,12 +69,12 @@ export function ShareReportView({ incident }: ShareReportViewProps) {
   }
 
   return (
-    <div className="min-h-screen bg-[#090D16] px-4 py-6 sm:px-6">
+    <div className="min-h-screen bg-[#F7F7F4] px-4 py-6 sm:px-6">
       <div className="mx-auto max-w-6xl space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/70 pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E5E0] pb-4">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-cyan-300 hover:text-cyan-200"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#57564F] transition hover:text-[#111110]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Back to Faultline</span>
@@ -82,9 +82,9 @@ export function ShareReportView({ incident }: ShareReportViewProps) {
           <button
             type="button"
             onClick={handleDownload}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-[#0D1320] px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-slate-700"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E2DC] bg-white px-3 py-1.5 text-xs font-medium text-[#111110] shadow-[0_1px_2px_rgba(17,17,16,0.03)] hover:bg-[#FAFAF8]"
           >
-            <Download className="h-3.5 w-3.5" />
+            <Download className="h-3.5 w-3.5 text-[#57564F]" />
             <span>Download COE Markdown</span>
           </button>
         </div>
@@ -110,6 +110,7 @@ export function ShareReportView({ incident }: ShareReportViewProps) {
               onSelectService={setSelectedServiceKey}
               footer={
                 <PlaybackControls
+                  nodes={incident.nodes}
                   events={incident.events}
                   currentSeconds={currentSeconds}
                   maxSeconds={maxSeconds}
@@ -130,9 +131,9 @@ export function ShareReportView({ incident }: ShareReportViewProps) {
                 />
               }
             />
-            <div className="rounded-xl border border-slate-800/70 bg-[#0D1320]/60 px-4 py-3 text-xs">
-              <div className="font-medium text-slate-200">Root Cause</div>
-              <p className="mt-1 leading-relaxed text-slate-400">
+            <div className="rounded-xl border border-[#E5E5E0] bg-white px-4 py-3 text-xs shadow-[0_1px_2px_rgba(17,17,16,0.03)]">
+              <div className="font-semibold text-[#111110]">Root Cause</div>
+              <p className="mt-1 leading-relaxed text-[#57564F]">
                 {incident.root_cause}
               </p>
             </div>

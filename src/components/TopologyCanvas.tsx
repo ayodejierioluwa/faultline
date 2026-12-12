@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { ServiceEdge, ServiceNode, ServiceState, ServiceTier } from "@/types/incident";
 
 interface TopologyCanvasProps {
@@ -16,42 +16,46 @@ interface TopologyCanvasProps {
 
 const STATE_STYLES: Record<
   ServiceState,
-  { stroke: string; fill: string; dot: string; label: string | null }
+  { border: string; fill: string; rail: string; text: string; label: string | null }
 > = {
   healthy: {
-    stroke: "#1F2B42",
-    fill: "#11192B",
-    dot: "#34D399",
+    border: "#DCDCD5",
+    fill: "#FFFFFF",
+    rail: "#10B981",
+    text: "#059669",
     label: null
   },
   degraded: {
-    stroke: "#D97706",
-    fill: "#23190B",
-    dot: "#FBBF24",
+    border: "#F59E0B",
+    fill: "#FFFBEB",
+    rail: "#D97706",
+    text: "#B45309",
     label: "DEGRADED"
   },
   failing: {
-    stroke: "#E11D48",
-    fill: "#2A1019",
-    dot: "#FB7185",
+    border: "#EF4444",
+    fill: "#FEF2F2",
+    rail: "#DC2626",
+    text: "#DC2626",
     label: "FAILING"
   },
   recovering: {
-    stroke: "#0891B2",
-    fill: "#0A202B",
-    dot: "#22D3EE",
+    border: "#3B82F6",
+    fill: "#EFF6FF",
+    rail: "#2563EB",
+    text: "#1D4ED8",
     label: "RECOVERING"
   }
 };
 
 const TIER_COLUMNS: Array<{ tier: ServiceTier; label: string; x: number }> = [
-  { tier: "edge", label: "EDGE", x: 135 },
-  { tier: "compute", label: "COMPUTE", x: 370 },
-  { tier: "data", label: "DATA", x: 615 },
+  { tier: "edge", label: "EDGE", x: 145 },
+  { tier: "compute", label: "COMPUTE", x: 380 },
+  { tier: "data", label: "DATA", x: 625 },
   { tier: "external", label: "EXTERNAL", x: 845 }
 ];
 
-const X_OFFSET = 45;
+const X_OFFSET = 55;
 
 export function TopologyCanvas({
   nodes,
@@ -63,44 +67,62 @@ export function TopologyCanvas({
   onSelectService,
   footer
 }: TopologyCanvasProps) {
+  const [hoveredEdge, setHoveredEdge] = useState<ServiceEdge | null>(null);
   const nodeMap = new Map(nodes.map((n) => [n.node_key, n]));
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-800/80 bg-[#0D1320]">
-      <div className="flex items-center justify-between px-4 pt-3.5 pb-2">
-        <span className="text-xs font-medium text-slate-300">
-          Outage Map
+    <div className="overflow-hidden rounded-xl border border-[#E5E5E0] bg-white shadow-[0_1px_3px_rgba(17,17,16,0.04)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFEFEA] px-4 py-2.5">
+        <div className="flex items-center gap-2 text-xs font-medium text-[#111110]">
+          <span>System Schematic</span>
           {selectedServiceKey && (
-            <span className="ml-2 font-mono text-[11px] text-cyan-300">
-              · {selectedServiceKey}
+            <span className="rounded bg-[#F1F1EC] px-1.5 py-0.5 font-mono text-[11px] text-[#57564F]">
+              filter: {selectedServiceKey}
             </span>
           )}
-        </span>
-        {selectedServiceKey ? (
-          <button
-            type="button"
-            onClick={() => onSelectService(null)}
-            className="text-[11px] font-medium text-cyan-300 hover:text-cyan-200"
-          >
-            Show all services
-          </button>
-        ) : (
-          <span className="text-[11px] text-slate-500">
-            Click a node to filter timeline
-          </span>
-        )}
+        </div>
+
+        <div className="flex items-center gap-3 text-[11px] text-[#8A8980]">
+          {hoveredEdge ? (
+            <span className="font-mono text-[#111110]">
+              {nodeMap.get(hoveredEdge.source_key)?.label ?? hoveredEdge.source_key}
+              {" → "}
+              {nodeMap.get(hoveredEdge.target_key)?.label ?? hoveredEdge.target_key}
+              {" · "}
+              <span className="text-[#57564F]">{hoveredEdge.relation_label}</span>
+            </span>
+          ) : selectedServiceKey ? (
+            <button
+              type="button"
+              onClick={() => onSelectService(null)}
+              className="font-medium text-[#111110] underline underline-offset-2 hover:text-[#57564F]"
+            >
+              Show all services
+            </button>
+          ) : (
+            <span>Click a service to filter · Hover links for path</span>
+          )}
+        </div>
       </div>
 
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto bg-white">
         <svg
-          viewBox="0 0 1000 355"
-          className="h-[310px] w-full min-w-[680px]"
+          viewBox="0 0 1040 355"
+          className="h-[310px] w-full min-w-[700px]"
           role="img"
-          aria-label="Service dependency and failure cascade topology"
+          aria-label="Service dependency and failure cascade schematic"
         >
           <defs>
+            <pattern
+              id="studio-dots"
+              width="22"
+              height="22"
+              patternUnits="userSpaceOnUse"
+            >
+              <circle cx="11" cy="11" r="0.9" fill="#DCDCD3" />
+            </pattern>
             <marker
-              id="arrow-muted"
+              id="arrow-calm"
               viewBox="0 0 10 10"
               refX="8"
               refY="5"
@@ -108,7 +130,7 @@ export function TopologyCanvas({
               markerHeight="5"
               orient="auto-start-reverse"
             >
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155" />
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#C4C4BA" />
             </marker>
             <marker
               id="arrow-hot"
@@ -119,36 +141,38 @@ export function TopologyCanvas({
               markerHeight="5"
               orient="auto-start-reverse"
             >
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="#FB7185" />
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626" />
             </marker>
           </defs>
 
-          {/* Subtle Tier Guides */}
+          <rect width="1040" height="355" fill="url(#studio-dots)" />
+
+          {/* Architectural Tier Headers */}
           {TIER_COLUMNS.map((col) => (
             <g key={col.tier}>
               <line
                 x1={col.x}
-                y1={28}
+                y1={30}
                 x2={col.x}
                 y2={336}
-                stroke="#162033"
-                strokeDasharray="3 7"
+                stroke="#ECECE6"
+                strokeWidth="1"
               />
               <text
                 x={col.x}
                 y={20}
                 textAnchor="middle"
-                fill="#475569"
-                fontSize="10"
+                fill="#8A8980"
+                fontSize="9.5"
                 fontWeight="600"
-                letterSpacing="1.6"
+                letterSpacing="1.8"
               >
                 {col.label}
               </text>
             </g>
           ))}
 
-          {/* Clean Dependency Paths (hover tooltip instead of colliding labels) */}
+          {/* Dependency Traces */}
           {edges.map((edge, idx) => {
             const src = nodeMap.get(edge.source_key);
             const dst = nodeMap.get(edge.target_key);
@@ -161,36 +185,46 @@ export function TopologyCanvas({
               dstState === "failing" ||
               srcState === "degraded" ||
               dstState === "degraded";
+            const isHovered =
+              hoveredEdge?.source_key === edge.source_key &&
+              hoveredEdge?.target_key === edge.target_key;
 
             const sx = src.pos_x + X_OFFSET;
             const dx = dst.pos_x + X_OFFSET;
-            const x1 = sx + 84;
+            const x1 = sx + 93;
             const y1 = src.pos_y;
-            const x2 = dx - 84;
+            const x2 = dx - 93;
             const y2 = dst.pos_y;
             const midX = (x1 + x2) / 2;
 
             const d =
               Math.abs(dx - sx) < 40
-                ? `M ${sx} ${src.pos_y} Q ${sx + 90} ${(src.pos_y + dst.pos_y) / 2} ${dx} ${dst.pos_y}`
+                ? `M ${sx} ${src.pos_y} Q ${sx + 98} ${(src.pos_y + dst.pos_y) / 2} ${dx} ${dst.pos_y}`
                 : `M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`;
 
             return (
-              <path
+              <g
                 key={`${edge.source_key}-${edge.target_key}-${idx}`}
-                d={d}
-                fill="none"
-                stroke={isHot ? "#F43F5E" : "#243249"}
-                strokeWidth={isHot ? 2 : 1.4}
-                className={isHot ? "edge-flow" : undefined}
-                markerEnd={isHot ? "url(#arrow-hot)" : "url(#arrow-muted)"}
+                onMouseEnter={() => setHoveredEdge(edge)}
+                onMouseLeave={() => setHoveredEdge(null)}
+                className="cursor-crosshair"
               >
-                <title>{edge.relation_label}</title>
-              </path>
+                <path d={d} fill="none" stroke="transparent" strokeWidth={14} />
+                <path
+                  d={d}
+                  fill="none"
+                  stroke={isHot ? "#DC2626" : isHovered ? "#111110" : "#C9C9C0"}
+                  strokeWidth={isHot || isHovered ? 2 : 1.4}
+                  className={isHot ? "edge-flow" : undefined}
+                  markerEnd={isHot ? "url(#arrow-hot)" : "url(#arrow-calm)"}
+                >
+                  <title>{edge.relation_label}</title>
+                </path>
+              </g>
             );
           })}
 
-          {/* Calm Service Nodes */}
+          {/* Crisp Drafting-Card Service Nodes */}
           {nodes.map((node) => {
             const state = nodeStates.get(node.node_key) ?? "healthy";
             const style = STATE_STYLES[state];
@@ -210,73 +244,75 @@ export function TopologyCanvas({
               >
                 {isActive && (
                   <rect
-                    x={-90}
-                    y={-32}
-                    width={180}
-                    height={64}
-                    rx={13}
+                    x={-99}
+                    y={-34}
+                    width={198}
+                    height={68}
+                    rx={12}
                     fill="none"
-                    stroke={style.dot}
+                    stroke={style.rail}
                     strokeWidth={1.6}
                     className="node-pulse"
                   />
                 )}
                 <rect
-                  x={-84}
-                  y={-26}
-                  width={168}
-                  height={52}
-                  rx={10}
+                  x={-93}
+                  y={-28}
+                  width={186}
+                  height={56}
+                  rx={8}
                   fill={style.fill}
-                  stroke={isSelected ? "#38BDF8" : style.stroke}
-                  strokeWidth={isSelected ? 2.2 : 1.3}
+                  stroke={isSelected ? "#111110" : style.border}
+                  strokeWidth={isSelected ? 2 : 1.2}
                 />
-                <circle
-                  cx={-66}
-                  cy={style.label || isRootCause ? -6 : 0}
-                  r={4}
-                  fill={style.dot}
+                {/* Left 3px Telemetry Status Rail */}
+                <rect
+                  x={-93}
+                  y={-28}
+                  width={4}
+                  height={56}
+                  rx={2}
+                  fill={style.rail}
                 />
                 <text
-                  x={-54}
-                  y={style.label || isRootCause ? -2 : 4}
-                  fill="#F8FAFC"
-                  fontSize="11.5"
+                  x={-79}
+                  y={style.label || isRootCause ? -3 : 4}
+                  fill="#111110"
+                  fontSize="12"
                   fontWeight="600"
                 >
-                  {node.label.slice(0, 19)}
+                  {node.label.slice(0, 22)}
                 </text>
                 {style.label && (
                   <text
-                    x={-54}
-                    y={13}
-                    fill={style.dot}
+                    x={-79}
+                    y={15}
+                    fill={style.text}
                     fontSize="9.5"
                     fontWeight="600"
-                    fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+                    fontFamily="var(--font-mono), ui-monospace, monospace"
                   >
                     {style.label}
                   </text>
                 )}
                 {isRootCause && (
-                  <g transform="translate(36, 5)">
+                  <g transform="translate(46, 6)">
                     <rect
                       x={0}
                       y={0}
-                      width={42}
-                      height={14}
+                      width={40}
+                      height={15}
                       rx={4}
-                      fill="#881337"
-                      stroke="#FB7185"
-                      strokeWidth={0.7}
+                      fill="#111110"
                     />
                     <text
-                      x={21}
-                      y={10}
+                      x={20}
+                      y={10.5}
                       textAnchor="middle"
-                      fill="#FFE4E6"
+                      fill="#FFFFFF"
                       fontSize="8"
                       fontWeight="700"
+                      letterSpacing="0.5"
                     >
                       ROOT
                     </text>

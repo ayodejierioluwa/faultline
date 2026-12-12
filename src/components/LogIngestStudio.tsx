@@ -128,23 +128,23 @@ export function LogIngestStudio({
 
   return (
     <div className="grid gap-6 lg:grid-cols-12">
-      <section className="rounded-xl border border-slate-800 bg-[#101726] p-5 lg:col-span-6">
+      <section className="rounded-xl border border-[#E5E5E0] bg-white p-5 shadow-[0_1px_2px_rgba(17,17,16,0.03)] lg:col-span-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <FileCode2 className="h-4 w-4 text-cyan-400" />
-            <h2 className="text-sm font-semibold text-white">
-              Raw Log &amp; War-Room Transcript Studio
+            <FileCode2 className="h-4 w-4 text-[#111110]" />
+            <h2 className="text-sm font-semibold text-[#111110]">
+              Log &amp; War-Room Transcript Parser
             </h2>
           </div>
-          <span className="font-mono text-[11px] text-slate-400">
-            Zero LLM cost · Deterministic DAG
+          <span className="font-mono text-[11px] text-[#8A8980]">
+            Deterministic DAG · $0 LLM
           </span>
         </div>
 
-        <p className="mt-2 text-xs leading-relaxed text-slate-400">
-          Paste Slack war-room transcripts, CloudWatch alerts, structured ISO-8601
-          lines, or JSON logs. Faultline extracts services, builds a directed
-          cascade graph, computes TTD/TTM, and synthesizes a 4-phase runbook.
+        <p className="mt-2 text-xs leading-relaxed text-[#57564F]">
+          Paste Slack war-room transcripts, CloudWatch alerts, ISO-8601 logs, or
+          JSON lines. Faultline builds a directed outage map, computes TTD/TTM,
+          and synthesizes a 4-phase runbook.
         </p>
 
         <div className="mt-4 flex flex-wrap gap-2">
@@ -158,16 +158,16 @@ export function LogIngestStudio({
                 setError(null);
                 setSaveNotice(null);
               }}
-              className="rounded-lg border border-slate-700 bg-[#090D16] px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-200"
+              className="rounded-md border border-[#E2E2DC] bg-[#F7F7F4] px-3 py-1.5 text-xs font-medium text-[#111110] transition hover:border-[#C8C8BE] hover:bg-[#EFEFEA]"
             >
-              Load: {sample.label}
+              Sample: {sample.label}
             </button>
           ))}
         </div>
 
         <form onSubmit={handleParse} className="mt-4 space-y-3">
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-300">
+            <label className="mb-1 block text-xs font-medium text-[#57564F]">
               Incident Title
             </label>
             <input
@@ -176,25 +176,25 @@ export function LogIngestStudio({
               value={titleHint}
               onChange={(e) => setTitleHint(e.target.value)}
               placeholder="e.g., Redis Cache Eviction Storm"
-              className="w-full rounded-lg border border-slate-700 bg-[#090D16] px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-cyan-500 focus:outline-none"
+              className="w-full rounded-lg border border-[#E2E2DC] bg-[#FAFAF8] px-3 py-2 text-sm text-[#111110] placeholder:text-[#9A9990] focus:border-[#111110] focus:bg-white focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-300">
-              Raw Logs / War-Room Lines (max 250 lines)
+            <label className="mb-1 block text-xs font-medium text-[#57564F]">
+              Raw Logs / Timeline Lines (max 250 lines)
             </label>
             <textarea
               rows={11}
               required
               value={rawLog}
               onChange={(e) => setRawLog(e.target.value)}
-              className="w-full rounded-lg border border-slate-700 bg-[#090D16] p-3 font-mono text-xs leading-relaxed text-slate-200 focus:border-cyan-500 focus:outline-none"
+              className="w-full rounded-lg border border-[#E2E2DC] bg-[#FAFAF8] p-3 font-mono text-xs leading-relaxed text-[#111110] focus:border-[#111110] focus:bg-white focus:outline-none"
             />
           </div>
 
           {error && (
-            <p className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+            <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
               {error}
             </p>
           )}
@@ -202,9 +202,9 @@ export function LogIngestStudio({
           <button
             type="submit"
             disabled={parsing}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-cyan-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-cyan-400 disabled:opacity-50"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#111110] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#2A2A27] disabled:opacity-50"
           >
-            <Sparkles className="h-4 w-4" />
+            <Sparkles className="h-3.5 w-3.5" />
             <span>
               {parsing ? "Synthesizing Replay & Runbook..." : "Generate Causal Graph & Replay"}
             </span>
@@ -212,76 +212,78 @@ export function LogIngestStudio({
         </form>
       </section>
 
-      <section className="rounded-xl border border-slate-800 bg-[#101726] p-5 lg:col-span-6">
-        <h2 className="text-sm font-semibold text-white">
+      <section className="rounded-xl border border-[#E5E5E0] bg-white p-5 shadow-[0_1px_2px_rgba(17,17,16,0.03)] lg:col-span-6">
+        <h2 className="text-sm font-semibold text-[#111110]">
           Synthesized Incident Blueprint
         </h2>
 
         {!draft ? (
-          <div className="mt-6 rounded-xl border border-dashed border-slate-700 bg-[#090D16] p-8 text-center">
-            <p className="text-sm font-medium text-slate-300">
+          <div className="mt-6 rounded-xl border border-dashed border-[#D6D6CE] bg-[#FAFAF8] p-10 text-center">
+            <p className="text-sm font-medium text-[#111110]">
               Ready to parse incident telemetry
             </p>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-[#57564F]">
               Click &ldquo;Generate Causal Graph &amp; Replay&rdquo; to inspect
-              detected nodes, edges, metrics, and your generated runbook.
+              extracted services, metrics, and your generated runbook.
             </p>
           </div>
         ) : (
           <div className="mt-4 space-y-4">
-            <div className="rounded-lg border border-slate-800 bg-[#090D16] p-4">
+            <div className="rounded-lg border border-[#E5E5E0] bg-[#FAFAF8] p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold text-white">{draft.title}</h3>
-                <span className="rounded border border-rose-500/40 bg-rose-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-rose-300">
+                <h3 className="text-sm font-semibold text-[#111110]">{draft.title}</h3>
+                <span className="rounded border border-red-200 bg-red-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-red-700">
                   {draft.severity}
                 </span>
               </div>
-              <p className="mt-2 text-xs text-slate-300">{draft.summary}</p>
-              <p className="mt-2 rounded border border-slate-800 bg-[#101726] p-2.5 text-xs text-slate-300">
-                <strong className="text-cyan-300">Root Cause ({draft.root_cause_node_key}):</strong>{" "}
+              <p className="mt-2 text-xs text-[#57564F]">{draft.summary}</p>
+              <p className="mt-2 rounded border border-[#E5E5E0] bg-white p-2.5 text-xs text-[#57564F]">
+                <strong className="text-[#111110]">
+                  Root Cause ({draft.root_cause_node_key}):
+                </strong>{" "}
                 {draft.root_cause}
               </p>
 
-              <div className="mt-3 grid grid-cols-3 gap-2 font-mono text-xs">
-                <div className="rounded border border-slate-800 bg-[#101726] p-2">
-                  <div className="text-[10px] text-slate-400">TTD</div>
-                  <div className="text-amber-300">
+              <div className="mt-3 grid grid-cols-3 gap-2 font-mono text-xs tabular-nums">
+                <div className="rounded border border-[#E5E5E0] bg-white p-2.5">
+                  <div className="text-[10px] text-[#8A8980]">DETECTED</div>
+                  <div className="font-semibold text-[#111110]">
                     {formatDurationCompact(draft.metrics.ttd_seconds)}
                   </div>
                 </div>
-                <div className="rounded border border-slate-800 bg-[#101726] p-2">
-                  <div className="text-[10px] text-slate-400">TTM</div>
-                  <div className="text-cyan-300">
+                <div className="rounded border border-[#E5E5E0] bg-white p-2.5">
+                  <div className="text-[10px] text-[#8A8980]">MITIGATED</div>
+                  <div className="font-semibold text-[#111110]">
                     {formatDurationCompact(draft.metrics.ttm_seconds)}
                   </div>
                 </div>
-                <div className="rounded border border-slate-800 bg-[#101726] p-2">
-                  <div className="text-[10px] text-slate-400">CASCADE</div>
-                  <div className="text-rose-300">
-                    {draft.metrics.cascade_depth} / {draft.nodes.length} svcs
+                <div className="rounded border border-[#E5E5E0] bg-white p-2.5">
+                  <div className="text-[10px] text-[#8A8980]">CASCADE</div>
+                  <div className="font-semibold text-red-600">
+                    {draft.metrics.cascade_depth}/{draft.nodes.length} svcs
                   </div>
                 </div>
               </div>
             </div>
 
-            <div className="rounded-lg border border-slate-800 bg-[#090D16] p-4">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                Extracted Services &amp; Synthesized Runbook
+            <div className="rounded-lg border border-[#E5E5E0] bg-[#FAFAF8] p-4">
+              <h4 className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#8A8980]">
+                Extracted Services &amp; Runbook
               </h4>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {draft.nodes.map((node) => (
                   <span
                     key={node.node_key}
-                    className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-[11px] text-slate-200"
+                    className="rounded border border-[#E2E2DC] bg-white px-2 py-0.5 font-mono text-[11px] text-[#111110]"
                   >
                     {node.label} ({node.tier})
                   </span>
                 ))}
               </div>
-              <ol className="mt-3 space-y-1.5 text-xs text-slate-300">
+              <ol className="mt-3 space-y-1.5 text-xs text-[#57564F]">
                 {draft.runbook.map((step) => (
                   <li key={step.step_order} className="flex items-start gap-2">
-                    <span className="mt-0.5 rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] uppercase text-cyan-300">
+                    <span className="mt-0.5 rounded border border-[#E2E2DC] bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-[#111110]">
                       {step.phase}
                     </span>
                     <span>{step.title}</span>
@@ -291,7 +293,7 @@ export function LogIngestStudio({
             </div>
 
             {saveNotice && (
-              <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+              <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
                 {saveNotice}
               </p>
             )}
@@ -300,18 +302,18 @@ export function LogIngestStudio({
               <button
                 type="button"
                 onClick={() => onOpenDraftInReplay(toIncidentObject(draft))}
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400"
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#111110] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#2A2A27]"
               >
-                <span>Open in Flight Recorder</span>
+                <span>Open in Replay</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
               <button
                 type="button"
                 disabled={saving}
                 onClick={handleSaveToAmplify}
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-[#090D16] px-4 py-2 text-xs font-semibold text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-200 disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#E2E2DC] bg-white px-4 py-2 text-xs font-semibold text-[#111110] transition hover:bg-[#F7F7F4] disabled:opacity-50"
               >
-                <Database className="h-3.5 w-3.5" />
+                <Database className="h-3.5 w-3.5 text-[#57564F]" />
                 <span>{saving ? "Saving..." : "Save to Postgres"}</span>
               </button>
             </div>
@@ -321,4 +323,3 @@ export function LogIngestStudio({
     </div>
   );
 }
-

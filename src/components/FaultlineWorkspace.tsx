@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { ArchitecturePanel } from "@/components/ArchitecturePanel";
 import { AuthModal } from "@/components/AuthModal";
@@ -90,6 +90,51 @@ export function FaultlineWorkspace({
     return () => window.clearInterval(interval);
   }, [isPlaying, maxSeconds, speed]);
 
+  const handleStepPrev = useCallback(() => {
+    if (!activeIncident) return;
+    setIsPlaying(false);
+    const prevEvents = activeIncident.events.filter(
+      (e) => e.offset_seconds < currentSeconds
+    );
+    const target = prevEvents[prevEvents.length - 1];
+    setCurrentSeconds(target ? target.offset_seconds : 0);
+  }, [activeIncident, currentSeconds]);
+
+  const handleStepNext = useCallback(() => {
+    if (!activeIncident) return;
+    setIsPlaying(false);
+    const next = activeIncident.events.find(
+      (e) => e.offset_seconds > currentSeconds
+    );
+    setCurrentSeconds(next ? next.offset_seconds : maxSeconds);
+  }, [activeIncident, currentSeconds, maxSeconds]);
+
+  // Keyboard navigation in Replay mode (Space = play/pause, Left/Right = step)
+  useEffect(() => {
+    if (activeTab !== "replay" || authModalOpen) return;
+
+    function onKeyDown(e: KeyboardEvent) {
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select") return;
+
+      if (e.code === "Space") {
+        e.preventDefault();
+        setCurrentSeconds((prev) => (prev >= maxSeconds ? 0 : prev));
+        setIsPlaying((p) => !p);
+      } else if (e.code === "ArrowLeft") {
+        e.preventDefault();
+        handleStepPrev();
+      } else if (e.code === "ArrowRight") {
+        e.preventDefault();
+        handleStepNext();
+      }
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeTab, authModalOpen, maxSeconds, handleStepPrev, handleStepNext]);
+
   const nodeStates = useMemo(() => {
     if (!activeIncident) return new Map();
     return computeServiceStatesAtTime(
@@ -122,25 +167,6 @@ export function FaultlineWorkspace({
     setIsPlaying(false);
     setSelectedServiceKey(null);
     setCurrentSeconds(next?.events[2]?.offset_seconds ?? 0);
-  }
-
-  function handleStepPrev() {
-    if (!activeIncident) return;
-    setIsPlaying(false);
-    const prevEvents = activeIncident.events.filter(
-      (e) => e.offset_seconds < currentSeconds
-    );
-    const target = prevEvents[prevEvents.length - 1];
-    setCurrentSeconds(target ? target.offset_seconds : 0);
-  }
-
-  function handleStepNext() {
-    if (!activeIncident) return;
-    setIsPlaying(false);
-    const next = activeIncident.events.find(
-      (e) => e.offset_seconds > currentSeconds
-    );
-    setCurrentSeconds(next ? next.offset_seconds : maxSeconds);
   }
 
   function handleOpenDraftInReplay(draftIncident: Incident) {
@@ -186,7 +212,7 @@ export function FaultlineWorkspace({
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#090D16]">
+    <div className="flex min-h-screen flex-col bg-[#F7F7F4]">
       <Navbar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -224,6 +250,7 @@ export function FaultlineWorkspace({
                   onSelectService={setSelectedServiceKey}
                   footer={
                     <PlaybackControls
+                      nodes={activeIncident.nodes}
                       events={activeIncident.events}
                       currentSeconds={currentSeconds}
                       maxSeconds={maxSeconds}
@@ -248,12 +275,12 @@ export function FaultlineWorkspace({
                   }
                 />
 
-                <details className="group rounded-xl border border-slate-800/70 bg-[#0D1320]/60 px-4 py-2.5 text-xs">
-                  <summary className="flex cursor-pointer list-none items-center justify-between font-medium text-slate-300 hover:text-white">
+                <details className="group rounded-xl border border-[#E5E5E0] bg-white px-4 py-2.5 text-xs shadow-[0_1px_2px_rgba(17,17,16,0.03)]">
+                  <summary className="flex cursor-pointer list-none items-center justify-between font-medium text-[#111110]">
                     <span>Root Cause Analysis</span>
-                    <ChevronDown className="h-3.5 w-3.5 text-slate-500 transition group-open:rotate-180" />
+                    <ChevronDown className="h-3.5 w-3.5 text-[#8A8980] transition group-open:rotate-180" />
                   </summary>
-                  <p className="mt-2 leading-relaxed text-slate-400">
+                  <p className="mt-2 leading-relaxed text-[#57564F]">
                     {activeIncident.root_cause}
                   </p>
                 </details>
@@ -295,12 +322,12 @@ export function FaultlineWorkspace({
         {activeTab === "architecture" && <ArchitecturePanel />}
       </main>
 
-      <footer className="border-t border-slate-800/60">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 text-[11px] text-slate-500 sm:px-6">
+      <footer className="border-t border-[#E5E5E0] bg-white/60">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 text-[11px] text-[#8A8980] sm:px-6">
           <span className="inline-flex items-center gap-1.5">
             <span
               className={`h-1.5 w-1.5 rounded-full ${
-                backendMode === "amplify-postgres" ? "bg-emerald-400" : "bg-amber-400"
+                backendMode === "amplify-postgres" ? "bg-emerald-500" : "bg-amber-500"
               }`}
             />
             {backendMode === "amplify-postgres"
@@ -313,7 +340,7 @@ export function FaultlineWorkspace({
             onClick={() =>
               setActiveTab(activeTab === "architecture" ? "replay" : "architecture")
             }
-            className="hover:text-slate-300"
+            className="font-medium text-[#57564F] transition hover:text-[#111110]"
           >
             {activeTab === "architecture"
               ? "Back to Replay"
