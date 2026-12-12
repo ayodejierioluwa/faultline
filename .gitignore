@@ -1,0 +1,24 @@
+# Dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# Next.js & Amplify Gen 3 build artifacts
+/.next/
+/out/
+/.amplify/
+/amplify.local.json
+/.secrets/
+
+# Environment files
+.env*
+!.env.example
+
+# Testing & Debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts
+
