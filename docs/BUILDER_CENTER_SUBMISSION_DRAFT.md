@@ -49,9 +49,9 @@ If you are building with the new **AWS Amplify Gen 3 (`aws amplifygen3`)** and *
 
 - **Designated Category:** Workplace efficiency (`#workplace-efficiency`)
 - **Live Application URL:** `<INSERT_AMPLIFY_PRODUCTION_URL>`
-- **Public GitHub Repository (MIT License):** `<INSERT_GITHUB_REPO_URL>`
+- **Public GitHub Repository (MIT License):** https://github.com/ayodejierioluwa/faultline
 - **Demo Video (< 3 minutes):** `<INSERT_YOUTUBE_OR_VIMEO_URL>`
-- **AWS Agent Toolkit Proof:** Included in [`docs/AMPLIFY_SKILL_PROOF.md`](<INSERT_GITHUB_REPO_URL>/blob/main/docs/AMPLIFY_SKILL_PROOF.md)
+- **AWS Agent Toolkit Proof:** Included in [`docs/AMPLIFY_SKILL_PROOF.md`](https://github.com/ayodejierioluwa/faultline/blob/main/docs/AMPLIFY_SKILL_PROOF.md)
 
 ---
 
