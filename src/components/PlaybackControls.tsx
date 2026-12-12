@@ -8,6 +8,7 @@ import type { ServiceNode, TimelineEvent } from "@/types/incident";
 interface PlaybackControlsProps {
   nodes: ServiceNode[];
   events: TimelineEvent[];
+  comparisonEvents?: TimelineEvent[];
   currentSeconds: number;
   maxSeconds: number;
   isPlaying: boolean;
@@ -22,9 +23,40 @@ interface PlaybackControlsProps {
 
 const WAVE_BINS = 28;
 
+function sampleIntensityBins(
+  nodes: ServiceNode[],
+  events: TimelineEvent[],
+  safeMax: number
+) {
+  const nodeKeys = nodes.map((n) => n.node_key);
+  const total = Math.max(1, nodeKeys.length);
+  return Array.from({ length: WAVE_BINS }, (_, i) => {
+    const sampleTime = ((i + 0.5) / WAVE_BINS) * safeMax;
+    const states = computeServiceStatesAtTime(nodeKeys, events, sampleTime);
+    let impacted = 0;
+    let hasFailing = false;
+    for (const st of states.values()) {
+      if (st === "failing") {
+        impacted += 1;
+        hasFailing = true;
+      } else if (st === "degraded") {
+        impacted += 0.65;
+      } else if (st === "recovering") {
+        impacted += 0.35;
+      }
+    }
+    const heightPct = Math.max(
+      18,
+      Math.min(100, Math.round((impacted / total) * 115))
+    );
+    return { sampleTime, heightPct, hasFailing };
+  });
+}
+
 export function PlaybackControls({
   nodes,
   events,
+  comparisonEvents,
   currentSeconds,
   maxSeconds,
   isPlaying,
@@ -39,54 +71,61 @@ export function PlaybackControls({
   const safeMax = Math.max(1, maxSeconds);
   const progressPct = Math.min(100, Math.max(0, (currentSeconds / safeMax) * 100));
 
-  const waveform = useMemo(() => {
-    const nodeKeys = nodes.map((n) => n.node_key);
-    const total = Math.max(1, nodeKeys.length);
-    return Array.from({ length: WAVE_BINS }, (_, i) => {
-      const sampleTime = ((i + 0.5) / WAVE_BINS) * safeMax;
-      const states = computeServiceStatesAtTime(nodeKeys, events, sampleTime);
-      let impacted = 0;
-      let hasFailing = false;
-      for (const st of states.values()) {
-        if (st === "failing") {
-          impacted += 1;
-          hasFailing = true;
-        } else if (st === "degraded") {
-          impacted += 0.65;
-        } else if (st === "recovering") {
-          impacted += 0.35;
-        }
-      }
-      const heightPct = Math.max(18, Math.min(100, Math.round((impacted / total) * 115)));
-      return { sampleTime, heightPct, hasFailing };
-    });
-  }, [nodes, events, safeMax]);
+  const primaryBins = useMemo(
+    () => sampleIntensityBins(nodes, events, safeMax),
+    [nodes, events, safeMax]
+  );
+
+  const baselineBins = useMemo(
+    () =>
+      comparisonEvents
+        ? sampleIntensityBins(nodes, comparisonEvents, safeMax)
+        : null,
+    [nodes, comparisonEvents, safeMax]
+  );
 
   return (
     <div className="border-t border-[#E5E5E0] bg-[#FAFAF8] px-4 py-3">
-      {/* Impact Intensity Waveform Scrubber */}
+      {/* Impact Intensity Waveform Scrubber (layered actual vs simulated when Guardrail is active) */}
       <div className="relative mb-2.5 h-8 select-none">
         <div className="flex h-6 items-end gap-[3px]">
-          {waveform.map((bar, idx) => {
+          {primaryBins.map((bar, idx) => {
             const passed = bar.sampleTime <= currentSeconds;
+            const ghostBar = baselineBins?.[idx];
             return (
               <div
                 key={idx}
-                className={`flex-1 rounded-t-[2px] transition-colors ${
-                  passed
-                    ? bar.hasFailing
-                      ? "bg-red-500"
-                      : "bg-[#111110]"
-                    : "bg-[#E2E2DA]"
-                }`}
-                style={{ height: `${bar.heightPct}%` }}
-              />
+                className="relative flex h-full flex-1 items-end"
+              >
+                {ghostBar && (
+                  <div
+                    className="absolute inset-x-0 bottom-0 rounded-t-[2px] bg-red-200/80"
+                    style={{ height: `${ghostBar.heightPct}%` }}
+                  />
+                )}
+                <div
+                  className={`relative z-10 w-full rounded-t-[2px] transition-colors ${
+                    baselineBins
+                      ? passed
+                        ? "bg-emerald-600"
+                        : "bg-emerald-300"
+                      : passed
+                      ? bar.hasFailing
+                        ? "bg-red-500"
+                        : "bg-[#111110]"
+                      : "bg-[#E2E2DA]"
+                  }`}
+                  style={{ height: `${bar.heightPct}%` }}
+                />
+              </div>
             );
           })}
         </div>
         <div className="mt-1 h-[2px] w-full rounded-full bg-[#E5E5E0]">
           <div
-            className="h-[2px] rounded-full bg-[#111110] transition-all duration-150"
+            className={`h-[2px] rounded-full transition-all duration-150 ${
+              baselineBins ? "bg-emerald-600" : "bg-[#111110]"
+            }`}
             style={{ width: `${progressPct}%` }}
           />
         </div>

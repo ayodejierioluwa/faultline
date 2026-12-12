@@ -64,6 +64,16 @@ export interface IncidentMetrics {
   runbook_step_count: number;
 }
 
+export interface GuardrailScenario {
+  id: string;
+  label: string;
+  description: string;
+  trigger_offset_seconds: number;
+  target_service_key: string;
+  spared_service_keys: string[];
+  projected_ttm_seconds: number;
+}
+
 export interface Incident {
   id: string;
   owner_id: string;
@@ -83,6 +93,7 @@ export interface Incident {
   events: TimelineEvent[];
   runbook: RunbookStep[];
   metrics: IncidentMetrics;
+  guardrail?: GuardrailScenario;
 }
 
 export interface ParsedIncidentDraft {
@@ -101,6 +112,7 @@ export interface ParsedIncidentDraft {
   events: TimelineEvent[];
   runbook: RunbookStep[];
   metrics: IncidentMetrics;
+  guardrail?: GuardrailScenario;
 }
 
 export interface GameDayEvaluation {
@@ -118,4 +130,3 @@ export interface SessionUser {
   email: string;
   name?: string | null;
 }
-

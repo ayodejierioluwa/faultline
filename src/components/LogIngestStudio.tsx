@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRight, Database, FileCode2, Sparkles } from "lucide-react";
+import { ArrowRight, ChevronDown, Database, FileCode2, Sparkles, Webhook } from "lucide-react";
 import { SAMPLE_WAR_ROOM_LOGS } from "@/data/demo-incidents";
 import { formatDurationCompact } from "@/lib/format";
+import { SAMPLE_WEBHOOK_PAYLOADS } from "@/lib/webhook-parser";
 import type { BackendMode } from "@/lib/amplify-backend";
 import type { Incident, ParsedIncidentDraft, SessionUser } from "@/types/incident";
 
@@ -22,8 +23,10 @@ export function LogIngestStudio({
   onOpenDraftInReplay,
   onRequireAuth
 }: LogIngestStudioProps) {
+  const [ingestMode, setIngestMode] = useState<"logs" | "webhook">("logs");
   const [titleHint, setTitleHint] = useState(SAMPLE_WAR_ROOM_LOGS[0].titleHint);
   const [rawLog, setRawLog] = useState(SAMPLE_WAR_ROOM_LOGS[0].rawLog);
+  const [webhookJson, setWebhookJson] = useState(SAMPLE_WEBHOOK_PAYLOADS[0].payload);
   const [parsing, setParsing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,25 +40,46 @@ export function LogIngestStudio({
     setParsing(true);
 
     try {
-      const res = await fetch("/api/parse", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-CSRF-Token": csrfToken
-        },
-        body: JSON.stringify({ rawLog, titleHint: titleHint || undefined })
-      });
-      const json = (await res.json().catch(() => ({}))) as {
-        error?: string;
-        draft?: ParsedIncidentDraft;
-      };
-      if (!res.ok || !json.draft) {
-        setError(json.error ?? "Unable to parse log lines.");
-        return;
+      if (ingestMode === "logs") {
+        const res = await fetch("/api/parse", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRF-Token": csrfToken
+          },
+          body: JSON.stringify({ rawLog, titleHint: titleHint || undefined })
+        });
+        const json = (await res.json().catch(() => ({}))) as {
+          error?: string;
+          draft?: ParsedIncidentDraft;
+        };
+        if (!res.ok || !json.draft) {
+          setError(json.error ?? "Unable to parse log lines.");
+          return;
+        }
+        setDraft(json.draft);
+      } else {
+        const res = await fetch("/api/webhooks/ingest", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRF-Token": csrfToken,
+            "X-Faultline-Preview": "1"
+          },
+          body: webhookJson
+        });
+        const json = (await res.json().catch(() => ({}))) as {
+          error?: string;
+          draft?: ParsedIncidentDraft;
+        };
+        if (!res.ok || !json.draft) {
+          setError(json.error ?? "Unable to ingest webhook payload.");
+          return;
+        }
+        setDraft(json.draft);
       }
-      setDraft(json.draft);
     } catch {
-      setError("Network error while calling /api/parse.");
+      setError("Network error while processing incident input.");
     } finally {
       setParsing(false);
     }
@@ -80,7 +104,8 @@ export function LogIngestStudio({
       edges: d.edges,
       events: d.events,
       runbook: d.runbook,
-      metrics: d.metrics
+      metrics: d.metrics,
+      guardrail: d.guardrail
     };
   }
 
@@ -131,67 +156,132 @@ export function LogIngestStudio({
       <section className="rounded-xl border border-[#E5E5E0] bg-white p-5 shadow-[0_1px_2px_rgba(17,17,16,0.03)] lg:col-span-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <FileCode2 className="h-4 w-4 text-[#111110]" />
+            {ingestMode === "logs" ? (
+              <FileCode2 className="h-4 w-4 text-[#111110]" />
+            ) : (
+              <Webhook className="h-4 w-4 text-[#111110]" />
+            )}
             <h2 className="text-sm font-semibold text-[#111110]">
-              Log &amp; War-Room Transcript Parser
+              {ingestMode === "logs"
+                ? "Log & War-Room Parser"
+                : "CloudWatch & Webhook Ingest"}
             </h2>
           </div>
-          <span className="font-mono text-[11px] text-[#8A8980]">
-            Deterministic DAG · $0 LLM
-          </span>
+
+          <div className="flex rounded-lg border border-[#E5E5E0] bg-[#F1F1EC] p-0.5">
+            <button
+              type="button"
+              onClick={() => {
+                setIngestMode("logs");
+                setError(null);
+              }}
+              className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
+                ingestMode === "logs"
+                  ? "bg-white text-[#111110] shadow-xs"
+                  : "text-[#57564F] hover:text-[#111110]"
+              }`}
+            >
+              Raw Logs
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIngestMode("webhook");
+                setError(null);
+              }}
+              className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
+                ingestMode === "webhook"
+                  ? "bg-white text-[#111110] shadow-xs"
+                  : "text-[#57564F] hover:text-[#111110]"
+              }`}
+            >
+              CloudWatch / Webhook
+            </button>
+          </div>
         </div>
 
         <p className="mt-2 text-xs leading-relaxed text-[#57564F]">
-          Paste Slack war-room transcripts, CloudWatch alerts, ISO-8601 logs, or
-          JSON lines. Faultline builds a directed outage map, computes TTD/TTM,
-          and synthesizes a 4-phase runbook.
+          {ingestMode === "logs"
+            ? "Paste Slack war-room transcripts, CloudWatch alerts, ISO-8601 logs, or JSON lines. Faultline builds a directed outage map and 4-phase runbook."
+            : "Test native AWS CloudWatch SNS Alarm JSON or GitHub Actions workflow failure payloads directly against `/api/webhooks/ingest`."}
         </p>
 
         <div className="mt-4 flex flex-wrap gap-2">
-          {SAMPLE_WAR_ROOM_LOGS.map((sample) => (
-            <button
-              key={sample.id}
-              type="button"
-              onClick={() => {
-                setTitleHint(sample.titleHint);
-                setRawLog(sample.rawLog);
-                setError(null);
-                setSaveNotice(null);
-              }}
-              className="rounded-md border border-[#E2E2DC] bg-[#F7F7F4] px-3 py-1.5 text-xs font-medium text-[#111110] transition hover:border-[#C8C8BE] hover:bg-[#EFEFEA]"
-            >
-              Sample: {sample.label}
-            </button>
-          ))}
+          {ingestMode === "logs"
+            ? SAMPLE_WAR_ROOM_LOGS.map((sample) => (
+                <button
+                  key={sample.id}
+                  type="button"
+                  onClick={() => {
+                    setTitleHint(sample.titleHint);
+                    setRawLog(sample.rawLog);
+                    setError(null);
+                    setSaveNotice(null);
+                  }}
+                  className="rounded-md border border-[#E2E2DC] bg-[#F7F7F4] px-3 py-1.5 text-xs font-medium text-[#111110] transition hover:border-[#C8C8BE] hover:bg-[#EFEFEA]"
+                >
+                  Sample: {sample.label}
+                </button>
+              ))
+            : SAMPLE_WEBHOOK_PAYLOADS.map((sample) => (
+                <button
+                  key={sample.id}
+                  type="button"
+                  onClick={() => {
+                    setWebhookJson(sample.payload);
+                    setError(null);
+                    setSaveNotice(null);
+                  }}
+                  className="rounded-md border border-[#E2E2DC] bg-[#F7F7F4] px-3 py-1.5 text-xs font-medium text-[#111110] transition hover:border-[#C8C8BE] hover:bg-[#EFEFEA]"
+                >
+                  Sample: {sample.label}
+                </button>
+              ))}
         </div>
 
         <form onSubmit={handleParse} className="mt-4 space-y-3">
-          <div>
-            <label className="mb-1 block text-xs font-medium text-[#57564F]">
-              Incident Title
-            </label>
-            <input
-              type="text"
-              maxLength={120}
-              value={titleHint}
-              onChange={(e) => setTitleHint(e.target.value)}
-              placeholder="e.g., Redis Cache Eviction Storm"
-              className="w-full rounded-lg border border-[#E2E2DC] bg-[#FAFAF8] px-3 py-2 text-sm text-[#111110] placeholder:text-[#9A9990] focus:border-[#111110] focus:bg-white focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-medium text-[#57564F]">
-              Raw Logs / Timeline Lines (max 250 lines)
-            </label>
-            <textarea
-              rows={11}
-              required
-              value={rawLog}
-              onChange={(e) => setRawLog(e.target.value)}
-              className="w-full rounded-lg border border-[#E2E2DC] bg-[#FAFAF8] p-3 font-mono text-xs leading-relaxed text-[#111110] focus:border-[#111110] focus:bg-white focus:outline-none"
-            />
-          </div>
+          {ingestMode === "logs" ? (
+            <>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#57564F]">
+                  Incident Title
+                </label>
+                <input
+                  type="text"
+                  maxLength={120}
+                  value={titleHint}
+                  onChange={(e) => setTitleHint(e.target.value)}
+                  placeholder="e.g., Redis Cache Eviction Storm"
+                  className="w-full rounded-lg border border-[#E2E2DC] bg-[#FAFAF8] px-3 py-2 text-sm text-[#111110] placeholder:text-[#9A9990] focus:border-[#111110] focus:bg-white focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#57564F]">
+                  Raw Logs / Timeline Lines (max 250 lines)
+                </label>
+                <textarea
+                  rows={11}
+                  required
+                  value={rawLog}
+                  onChange={(e) => setRawLog(e.target.value)}
+                  className="w-full rounded-lg border border-[#E2E2DC] bg-[#FAFAF8] p-3 font-mono text-xs leading-relaxed text-[#111110] focus:border-[#111110] focus:bg-white focus:outline-none"
+                />
+              </div>
+            </>
+          ) : (
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[#57564F]">
+                AWS CloudWatch Alarm / SNS / GitHub Actions JSON
+              </label>
+              <textarea
+                rows={13}
+                required
+                value={webhookJson}
+                onChange={(e) => setWebhookJson(e.target.value)}
+                className="w-full rounded-lg border border-[#E2E2DC] bg-[#FAFAF8] p-3 font-mono text-xs leading-relaxed text-[#111110] focus:border-[#111110] focus:bg-white focus:outline-none"
+              />
+            </div>
+          )}
 
           {error && (
             <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
@@ -206,10 +296,29 @@ export function LogIngestStudio({
           >
             <Sparkles className="h-3.5 w-3.5" />
             <span>
-              {parsing ? "Synthesizing Replay & Runbook..." : "Generate Causal Graph & Replay"}
+              {parsing
+                ? "Synthesizing Replay & Runbook..."
+                : ingestMode === "logs"
+                ? "Generate Causal Graph & Replay"
+                : "Ingest Webhook & Build Replay"}
             </span>
           </button>
         </form>
+
+        {ingestMode === "webhook" && (
+          <details className="group mt-3 rounded-lg border border-[#E5E5E0] bg-[#FAFAF8] px-3 py-2 text-[11px] text-[#57564F]">
+            <summary className="flex cursor-pointer list-none items-center justify-between font-medium text-[#111110]">
+              <span>Production HMAC Webhook Endpoint</span>
+              <ChevronDown className="h-3.5 w-3.5 text-[#8A8980] transition group-open:rotate-180" />
+            </summary>
+            <p className="mt-1.5 leading-relaxed">
+              Set <code className="font-mono text-[#111110]">FAULTLINE_WEBHOOK_SECRET</code>{" "}
+              via <code className="font-mono text-[#111110]">aws amplifygen3 var set</code>{" "}
+              and send signed <code className="font-mono text-[#111110]">POST /api/webhooks/ingest</code>{" "}
+              requests with header <code className="font-mono text-[#111110]">x-faultline-signature: sha256=&lt;hmac&gt;</code>.
+            </p>
+          </details>
+        )}
       </section>
 
       <section className="rounded-xl border border-[#E5E5E0] bg-white p-5 shadow-[0_1px_2px_rgba(17,17,16,0.03)] lg:col-span-6">
@@ -223,8 +332,8 @@ export function LogIngestStudio({
               Ready to parse incident telemetry
             </p>
             <p className="mt-1 text-xs text-[#57564F]">
-              Click &ldquo;Generate Causal Graph &amp; Replay&rdquo; to inspect
-              extracted services, metrics, and your generated runbook.
+              Generate a blueprint from raw logs or a CloudWatch/GitHub webhook to
+              inspect extracted services, metrics, and your generated runbook.
             </p>
           </div>
         ) : (

@@ -264,6 +264,16 @@ export const DEMO_INCIDENTS: Incident[] = [
       decision_latency_seconds: 645,
       total_events: 12,
       runbook_step_count: 5
+    },
+    guardrail: {
+      id: "rds-proxy-cap-85",
+      label: "Cap RDS Proxy at 85%",
+      description:
+        "Shed non-critical retries and enforce 15-connection worker cap automatically when RDS Proxy hits 85%.",
+      trigger_offset_seconds: 255,
+      target_service_key: "rds-proxy",
+      spared_service_keys: ["checkout-api", "edge-gateway", "inventory-svc"],
+      projected_ttm_seconds: 660
     }
   },
   {
@@ -444,6 +454,16 @@ export const DEMO_INCIDENTS: Incident[] = [
       decision_latency_seconds: 500,
       total_events: 9,
       runbook_step_count: 4
+    },
+    guardrail: {
+      id: "jwks-overlap-2h",
+      label: "2h Dual-Key JWKS Overlap",
+      description:
+        "Enforce minimum 2-hour JWKS overlap policy and stale-while-revalidate edge caching during key rotation.",
+      trigger_offset_seconds: 110,
+      target_service_key: "jwks-cache",
+      spared_service_keys: ["cloudfront-edge", "session-verifier", "auth-service"],
+      projected_ttm_seconds: 240
     }
   },
   {
@@ -616,6 +636,16 @@ export const DEMO_INCIDENTS: Incident[] = [
       decision_latency_seconds: 650,
       total_events: 8,
       runbook_step_count: 4
+    },
+    guardrail: {
+      id: "webhook-jitter-cap",
+      label: "Jittered Backoff + 50 Cap",
+      description:
+        "Isolate webhook consumers to 50 reserved concurrency and apply full-jitter backoff on first 502 spike.",
+      trigger_offset_seconds: 190,
+      target_service_key: "retry-queue",
+      spared_service_keys: ["worker-fleet", "tenant-api"],
+      projected_ttm_seconds: 480
     }
   }
 ];

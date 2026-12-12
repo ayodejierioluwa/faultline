@@ -11,6 +11,11 @@ import { Navbar, type WorkspaceTab } from "@/components/Navbar";
 import { PlaybackControls } from "@/components/PlaybackControls";
 import { TimelineFeed } from "@/components/TimelineFeed";
 import { TopologyCanvas } from "@/components/TopologyCanvas";
+import {
+  buildSimulatedTimeline,
+  computeGuardrailDelta,
+  deriveGuardrailScenario
+} from "@/lib/counterfactual";
 import { buildCoeMarkdown, computeServiceStatesAtTime } from "@/lib/format";
 import type { BackendMode } from "@/lib/amplify-backend";
 import type { Incident, SessionUser } from "@/types/incident";
@@ -39,6 +44,7 @@ export function FaultlineWorkspace({
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [speed, setSpeed] = useState<number>(2);
   const [selectedServiceKey, setSelectedServiceKey] = useState<string | null>(null);
+  const [guardrailActive, setGuardrailActive] = useState<boolean>(false);
   const [csrfToken, setCsrfToken] = useState<string>("");
   const [user, setUser] = useState<SessionUser | null>(initialUser);
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
@@ -49,13 +55,37 @@ export function FaultlineWorkspace({
     [incidents, selectedSlug]
   );
 
+  const activeGuardrail = useMemo(
+    () => (activeIncident ? deriveGuardrailScenario(activeIncident) : null),
+    [activeIncident]
+  );
+
+  const displayedEvents = useMemo(() => {
+    if (!activeIncident) return [];
+    if (guardrailActive && activeGuardrail) {
+      return buildSimulatedTimeline(activeIncident, activeGuardrail);
+    }
+    return activeIncident.events;
+  }, [activeIncident, guardrailActive, activeGuardrail]);
+
+  const guardrailDelta = useMemo(() => {
+    if (!activeIncident || !guardrailActive || !activeGuardrail) return null;
+    return computeGuardrailDelta(activeIncident, activeGuardrail);
+  }, [activeIncident, guardrailActive, activeGuardrail]);
+
+  const shieldedKeys = useMemo(() => {
+    if (!guardrailActive || !activeGuardrail) return undefined;
+    return new Set(activeGuardrail.spared_service_keys);
+  }, [guardrailActive, activeGuardrail]);
+
   const maxSeconds = useMemo(() => {
-    if (!activeIncident || activeIncident.events.length === 0) return 600;
-    return Math.max(
+    if (!activeIncident) return 600;
+    const baseMax = Math.max(
       60,
       ...activeIncident.events.map((e) => e.offset_seconds),
       activeIncident.metrics.ttm_seconds
     );
+    return baseMax;
   }, [activeIncident]);
 
   useEffect(() => {
@@ -91,25 +121,22 @@ export function FaultlineWorkspace({
   }, [isPlaying, maxSeconds, speed]);
 
   const handleStepPrev = useCallback(() => {
-    if (!activeIncident) return;
     setIsPlaying(false);
-    const prevEvents = activeIncident.events.filter(
+    const prevEvents = displayedEvents.filter(
       (e) => e.offset_seconds < currentSeconds
     );
     const target = prevEvents[prevEvents.length - 1];
     setCurrentSeconds(target ? target.offset_seconds : 0);
-  }, [activeIncident, currentSeconds]);
+  }, [displayedEvents, currentSeconds]);
 
   const handleStepNext = useCallback(() => {
-    if (!activeIncident) return;
     setIsPlaying(false);
-    const next = activeIncident.events.find(
+    const next = displayedEvents.find(
       (e) => e.offset_seconds > currentSeconds
     );
     setCurrentSeconds(next ? next.offset_seconds : maxSeconds);
-  }, [activeIncident, currentSeconds, maxSeconds]);
+  }, [displayedEvents, currentSeconds, maxSeconds]);
 
-  // Keyboard navigation in Replay mode (Space = play/pause, Left/Right = step)
   useEffect(() => {
     if (activeTab !== "replay" || authModalOpen) return;
 
@@ -139,34 +166,46 @@ export function FaultlineWorkspace({
     if (!activeIncident) return new Map();
     return computeServiceStatesAtTime(
       activeIncident.nodes.map((n) => n.node_key),
-      activeIncident.events,
+      displayedEvents,
       currentSeconds
     );
-  }, [activeIncident, currentSeconds]);
+  }, [activeIncident, displayedEvents, currentSeconds]);
 
   const activeEvent = useMemo(() => {
-    if (!activeIncident) return null;
     let latest = null;
-    for (const ev of activeIncident.events) {
+    for (const ev of displayedEvents) {
       if (ev.offset_seconds <= currentSeconds) latest = ev;
     }
     return latest;
-  }, [activeIncident, currentSeconds]);
+  }, [displayedEvents, currentSeconds]);
 
   const activeImpactedCount = useMemo(() => {
     let count = 0;
-    for (const st of nodeStates.values()) {
+    for (const [key, st] of nodeStates.entries()) {
+      if (shieldedKeys?.has(key)) continue;
       if (st === "failing" || st === "degraded") count += 1;
     }
     return count;
-  }, [nodeStates]);
+  }, [nodeStates, shieldedKeys]);
 
   function handleSelectIncident(slug: string) {
     const next = incidents.find((i) => i.slug === slug);
     setSelectedSlug(slug);
     setIsPlaying(false);
+    setGuardrailActive(false);
     setSelectedServiceKey(null);
     setCurrentSeconds(next?.events[2]?.offset_seconds ?? 0);
+  }
+
+  function handleToggleGuardrail() {
+    setIsPlaying(false);
+    setGuardrailActive((prev) => {
+      const next = !prev;
+      if (next && activeGuardrail) {
+        setCurrentSeconds(activeGuardrail.trigger_offset_seconds + 15);
+      }
+      return next;
+    });
   }
 
   function handleOpenDraftInReplay(draftIncident: Incident) {
@@ -176,6 +215,7 @@ export function FaultlineWorkspace({
     ]);
     setSelectedSlug(draftIncident.slug);
     setSelectedServiceKey(null);
+    setGuardrailActive(false);
     setCurrentSeconds(draftIncident.events[1]?.offset_seconds ?? 0);
     setIsPlaying(false);
     setActiveTab("replay");
@@ -236,6 +276,7 @@ export function FaultlineWorkspace({
               metrics={activeIncident.metrics}
               activeImpactedCount={activeImpactedCount}
               totalNodes={activeIncident.nodes.length}
+              guardrailDelta={guardrailDelta}
             />
 
             <div className="grid gap-5 lg:grid-cols-12">
@@ -248,10 +289,17 @@ export function FaultlineWorkspace({
                   selectedServiceKey={selectedServiceKey}
                   rootCauseNodeKey={activeIncident.root_cause_node_key}
                   onSelectService={setSelectedServiceKey}
+                  guardrailLabel={activeGuardrail?.label}
+                  guardrailActive={guardrailActive}
+                  onToggleGuardrail={handleToggleGuardrail}
+                  shieldedKeys={shieldedKeys}
                   footer={
                     <PlaybackControls
                       nodes={activeIncident.nodes}
-                      events={activeIncident.events}
+                      events={displayedEvents}
+                      comparisonEvents={
+                        guardrailActive ? activeIncident.events : undefined
+                      }
                       currentSeconds={currentSeconds}
                       maxSeconds={maxSeconds}
                       isPlaying={isPlaying}
@@ -288,7 +336,7 @@ export function FaultlineWorkspace({
 
               <div className="lg:col-span-5">
                 <TimelineFeed
-                  events={activeIncident.events}
+                  events={displayedEvents}
                   currentSeconds={currentSeconds}
                   selectedServiceKey={selectedServiceKey}
                   onJumpToEvent={(sec) => {

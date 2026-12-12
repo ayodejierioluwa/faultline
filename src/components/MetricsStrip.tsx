@@ -1,5 +1,6 @@
 "use client";
 
+import type { GuardrailDelta } from "@/lib/counterfactual";
 import { formatDurationCompact } from "@/lib/format";
 import type { IncidentMetrics, Severity } from "@/types/incident";
 
@@ -10,6 +11,7 @@ interface MetricsStripProps {
   metrics: IncidentMetrics;
   activeImpactedCount: number;
   totalNodes: number;
+  guardrailDelta?: GuardrailDelta | null;
 }
 
 const SEV_STYLE: Record<Severity, string> = {
@@ -24,7 +26,8 @@ export function MetricsStrip({
   summary,
   metrics,
   activeImpactedCount,
-  totalNodes
+  totalNodes,
+  guardrailDelta
 }: MetricsStripProps) {
   return (
     <div className="flex flex-col gap-2.5 border-b border-[#E5E5E0] pb-4 lg:flex-row lg:items-end lg:justify-between">
@@ -54,26 +57,45 @@ export function MetricsStrip({
         <span aria-hidden="true" className="text-[#D6D6CE]">
           ·
         </span>
-        <span>
-          Mitigated{" "}
-          <strong className="font-semibold text-[#111110]">
-            {formatDurationCompact(metrics.ttm_seconds)}
-          </strong>
-        </span>
+        {guardrailDelta ? (
+          <span>
+            Mitigated{" "}
+            <span className="text-[#8A8980] line-through">
+              {formatDurationCompact(guardrailDelta.actualTtmSeconds)}
+            </span>{" "}
+            <strong className="font-semibold text-emerald-700">
+              {formatDurationCompact(guardrailDelta.projectedTtmSeconds)} (−
+              {formatDurationCompact(guardrailDelta.timeSavedSeconds)})
+            </strong>
+          </span>
+        ) : (
+          <span>
+            Mitigated{" "}
+            <strong className="font-semibold text-[#111110]">
+              {formatDurationCompact(metrics.ttm_seconds)}
+            </strong>
+          </span>
+        )}
         <span aria-hidden="true" className="text-[#D6D6CE]">
           ·
         </span>
-        <span>
-          Impact{" "}
-          <strong
-            className={`font-semibold ${
-              activeImpactedCount > 0 ? "text-red-600" : "text-emerald-700"
-            }`}
-          >
-            {activeImpactedCount}/{totalNodes} active
-          </strong>{" "}
-          <span className="text-[#8A8980]">({metrics.cascade_depth} peak)</span>
-        </span>
+        {guardrailDelta ? (
+          <span className="font-semibold text-emerald-700">
+            {guardrailDelta.servicesSparedCount} services spared
+          </span>
+        ) : (
+          <span>
+            Impact{" "}
+            <strong
+              className={`font-semibold ${
+                activeImpactedCount > 0 ? "text-red-600" : "text-emerald-700"
+              }`}
+            >
+              {activeImpactedCount}/{totalNodes} active
+            </strong>{" "}
+            <span className="text-[#8A8980]">({metrics.cascade_depth} peak)</span>
+          </span>
+        )}
       </div>
     </div>
   );

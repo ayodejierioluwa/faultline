@@ -12,10 +12,11 @@ Faultline turns messy production incident logs and Slack war-room transcripts in
 
 Teams spend hours assembling static Markdown postmortems that nobody re-reads until the next 3 AM outage. Faultline makes incident reviews operational:
 
-1. **Interactive Flight Recorder:** Scrub millisecond-by-millisecond (`T+00:00` → recovery) across an animated SVG topology (`Edge` → `Compute` → `Data` → `External`) synchronized with the war-room timeline, TTD/TTM KPIs, and root-cause indicators.
-2. **Log-to-Graph Studio (Zero LLM Cost):** Paste Slack war-room transcripts, CloudWatch alerts, ISO-8601 logs, or JSON telemetry. A deterministic parser extracts services, infers failure cascades, calculates TTD/TTM/Decision Latency, and synthesizes a 4-phase (`detect` → `contain` → `mitigate` → `verify`) runbook.
-3. **Timed GameDay Drills:** Rehearse past outages against a live stopwatch with copyable AWS CLI / SQL remediation commands and earn a Readiness Score benchmarked against the historical outage's Time to Mitigate.
-4. **Public COE Reports:** Share clean, read-only Correction of Errors (COE) pages at `/share/[slug]` with 1-click Markdown export.
+1. **Interactive Flight Recorder:** Scrub chronologically (`T+00:00` → recovery) across an architectural schematic (`EDGE → COMPUTE → DATA → EXTERNAL`) with an **Impact Intensity Waveform** scrubber and keyboard shortcuts (`Space`, `←`, `→`).
+2. **What-If Guardrail Simulator:** Toggle counterfactual guardrails (e.g., *"Cap RDS Proxy at 85%"* or *"2h Dual-Key JWKS Overlap"*) directly on the schematic to shield downstream nodes, overlay the projected vs. actual outage waveform, and quantify time/services saved.
+3. **Log & CloudWatch / Webhook Ingest (Zero LLM Cost):** Paste Slack transcripts, ISO-8601/JSON logs (`POST /api/parse`), or ingest native **AWS CloudWatch Alarm / SNS** and **GitHub Actions** payloads (`POST /api/webhooks/ingest` with HMAC-SHA256 verification).
+4. **Timed GameDay Drills:** Rehearse past outages against a live stopwatch with copyable AWS CLI / SQL remediation commands and earn a Readiness Score benchmarked against the historical outage's Time to Mitigate.
+5. **Public COE Reports:** Share clean, read-only Correction of Errors (COE) pages at `/share/[slug]` with 1-click Markdown export.
 
 ---
 
