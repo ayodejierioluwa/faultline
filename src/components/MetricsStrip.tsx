@@ -1,79 +1,79 @@
 "use client";
 
-import { Clock, Flame, GitBranch, ShieldAlert, Zap } from "lucide-react";
 import { formatDurationCompact } from "@/lib/format";
-import type { IncidentMetrics } from "@/types/incident";
+import type { IncidentMetrics, Severity } from "@/types/incident";
 
 interface MetricsStripProps {
+  title: string;
+  severity: Severity;
+  summary: string;
   metrics: IncidentMetrics;
-  activeFailingCount: number;
+  activeImpactedCount: number;
   totalNodes: number;
 }
 
+const SEV_DOT: Record<Severity, string> = {
+  "SEV-1": "bg-rose-400",
+  "SEV-2": "bg-amber-400",
+  "SEV-3": "bg-cyan-400"
+};
+
 export function MetricsStrip({
+  title,
+  severity,
+  summary,
   metrics,
-  activeFailingCount,
+  activeImpactedCount,
   totalNodes
 }: MetricsStripProps) {
-  const cards = [
-    {
-      label: "Time to Detect (TTD)",
-      value: formatDurationCompact(metrics.ttd_seconds),
-      hint: "First telemetry alert",
-      icon: Zap,
-      tone: "text-amber-300"
-    },
-    {
-      label: "Time to Mitigate (TTM)",
-      value: formatDurationCompact(metrics.ttm_seconds),
-      hint: "Start to SLO recovery",
-      icon: Clock,
-      tone: "text-cyan-300"
-    },
-    {
-      label: "Decision Latency",
-      value: formatDurationCompact(metrics.decision_latency_seconds),
-      hint: "Alert to root-cause call",
-      icon: ShieldAlert,
-      tone: "text-violet-300"
-    },
-    {
-      label: "Blast Radius",
-      value: `${metrics.cascade_depth} / ${totalNodes} svcs`,
-      hint: `${activeFailingCount} impacted at current frame`,
-      icon: Flame,
-      tone: activeFailingCount > 0 ? "text-rose-400" : "text-emerald-300"
-    },
-    {
-      label: "Living Runbook",
-      value: `${metrics.runbook_step_count} steps`,
-      hint: `${metrics.total_events} timeline events`,
-      icon: GitBranch,
-      tone: "text-emerald-300"
-    }
-  ];
-
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-      {cards.map((card) => {
-        const Icon = card.icon;
-        return (
-          <div
-            key={card.label}
-            className="rounded-xl border border-slate-800 bg-[#101726] px-4 py-3"
+    <div className="flex flex-col gap-2 border-b border-slate-800/60 pb-4 lg:flex-row lg:items-end lg:justify-between">
+      <div className="min-w-0 space-y-1">
+        <div className="flex items-center gap-2.5">
+          <span className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-slate-300">
+            <span className={`h-2 w-2 rounded-full ${SEV_DOT[severity]}`} />
+            {severity}
+          </span>
+          <h1 className="truncate text-lg font-semibold tracking-tight text-white">
+            {title}
+          </h1>
+        </div>
+        <p className="max-w-2xl truncate text-xs text-slate-400" title={summary}>
+          {summary}
+        </p>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-slate-400 tabular-nums">
+        <span>
+          Detected{" "}
+          <strong className="font-medium text-slate-200">
+            {formatDurationCompact(metrics.ttd_seconds)}
+          </strong>
+        </span>
+        <span aria-hidden="true" className="text-slate-700">
+          ·
+        </span>
+        <span>
+          Mitigated{" "}
+          <strong className="font-medium text-slate-200">
+            {formatDurationCompact(metrics.ttm_seconds)}
+          </strong>
+        </span>
+        <span aria-hidden="true" className="text-slate-700">
+          ·
+        </span>
+        <span>
+          Impact{" "}
+          <strong
+            className={`font-medium ${
+              activeImpactedCount > 0 ? "text-rose-300" : "text-emerald-300"
+            }`}
           >
-            <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-slate-400">
-              <span>{card.label}</span>
-              <Icon className={`h-3.5 w-3.5 ${card.tone}`} />
-            </div>
-            <div className={`mt-1.5 font-mono text-xl font-semibold tabular-nums ${card.tone}`}>
-              {card.value}
-            </div>
-            <p className="mt-0.5 text-[11px] text-slate-400">{card.hint}</p>
-          </div>
-        );
-      })}
+            {activeImpactedCount}/{totalNodes} active
+          </strong>{" "}
+          <span className="text-slate-500">({metrics.cascade_depth} peak)</span>
+        </span>
+      </div>
     </div>
   );
 }
-

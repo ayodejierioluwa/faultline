@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import type { ServiceEdge, ServiceNode, ServiceState, ServiceTier } from "@/types/incident";
 
 interface TopologyCanvasProps {
@@ -10,48 +11,47 @@ interface TopologyCanvasProps {
   selectedServiceKey: string | null;
   rootCauseNodeKey: string | null;
   onSelectService: (nodeKey: string | null) => void;
+  footer?: ReactNode;
 }
 
 const STATE_STYLES: Record<
   ServiceState,
-  { stroke: string; fill: string; badge: string; dot: string; label: string }
+  { stroke: string; fill: string; dot: string; label: string | null }
 > = {
   healthy: {
-    stroke: "#10B981",
-    fill: "#0B1F1B",
-    badge: "text-emerald-300",
+    stroke: "#1F2B42",
+    fill: "#11192B",
     dot: "#34D399",
-    label: "HEALTHY"
+    label: null
   },
   degraded: {
-    stroke: "#F59E0B",
-    fill: "#231A0B",
-    badge: "text-amber-300",
+    stroke: "#D97706",
+    fill: "#23190B",
     dot: "#FBBF24",
     label: "DEGRADED"
   },
   failing: {
-    stroke: "#F43F5E",
-    fill: "#291019",
-    badge: "text-rose-300",
+    stroke: "#E11D48",
+    fill: "#2A1019",
     dot: "#FB7185",
     label: "FAILING"
   },
   recovering: {
-    stroke: "#06B6D4",
-    fill: "#0A222D",
-    badge: "text-cyan-300",
+    stroke: "#0891B2",
+    fill: "#0A202B",
     dot: "#22D3EE",
     label: "RECOVERING"
   }
 };
 
 const TIER_COLUMNS: Array<{ tier: ServiceTier; label: string; x: number }> = [
-  { tier: "edge", label: "EDGE", x: 110 },
-  { tier: "compute", label: "COMPUTE", x: 340 },
-  { tier: "data", label: "DATA", x: 580 },
-  { tier: "external", label: "EXTERNAL", x: 810 }
+  { tier: "edge", label: "EDGE", x: 135 },
+  { tier: "compute", label: "COMPUTE", x: 370 },
+  { tier: "data", label: "DATA", x: 615 },
+  { tier: "external", label: "EXTERNAL", x: 845 }
 ];
+
+const X_OFFSET = 45;
 
 export function TopologyCanvas({
   nodes,
@@ -60,110 +60,87 @@ export function TopologyCanvas({
   activeServiceKey,
   selectedServiceKey,
   rootCauseNodeKey,
-  onSelectService
+  onSelectService,
+  footer
 }: TopologyCanvasProps) {
   const nodeMap = new Map(nodes.map((n) => [n.node_key, n]));
 
   return (
-    <div className="rounded-xl border border-slate-800 bg-[#101726] p-4">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-sm font-semibold text-white">
-            Live Blast-Radius Dependency Graph
-          </h2>
-          <p className="text-xs text-slate-400">
-            Click any service node to filter its events in the timeline stream
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3 text-[11px]">
-          {(["healthy", "degraded", "failing", "recovering"] as ServiceState[]).map(
-            (st) => (
-              <span key={st} className="inline-flex items-center gap-1.5 text-slate-300">
-                <span
-                  className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: STATE_STYLES[st].dot }}
-                />
-                {STATE_STYLES[st].label}
-              </span>
-            )
-          )}
+    <div className="overflow-hidden rounded-2xl border border-slate-800/80 bg-[#0D1320]">
+      <div className="flex items-center justify-between px-4 pt-3.5 pb-2">
+        <span className="text-xs font-medium text-slate-300">
+          Outage Map
           {selectedServiceKey && (
-            <button
-              type="button"
-              onClick={() => onSelectService(null)}
-              className="rounded border border-cyan-500/40 bg-cyan-500/10 px-2 py-0.5 text-[11px] font-medium text-cyan-300 hover:bg-cyan-500/20"
-            >
-              Clear filter
-            </button>
+            <span className="ml-2 font-mono text-[11px] text-cyan-300">
+              · {selectedServiceKey}
+            </span>
           )}
-        </div>
+        </span>
+        {selectedServiceKey ? (
+          <button
+            type="button"
+            onClick={() => onSelectService(null)}
+            className="text-[11px] font-medium text-cyan-300 hover:text-cyan-200"
+          >
+            Show all services
+          </button>
+        ) : (
+          <span className="text-[11px] text-slate-500">
+            Click a node to filter timeline
+          </span>
+        )}
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-slate-800/90 bg-[#090D16]">
+      <div className="overflow-x-auto">
         <svg
-          viewBox="0 0 940 390"
-          className="h-[340px] w-full min-w-[680px]"
+          viewBox="0 0 1000 355"
+          className="h-[310px] w-full min-w-[680px]"
           role="img"
           aria-label="Service dependency and failure cascade topology"
         >
           <defs>
-            <pattern
-              id="grid-pattern"
-              width="28"
-              height="28"
-              patternUnits="userSpaceOnUse"
-            >
-              <path
-                d="M 28 0 L 0 0 0 28"
-                fill="none"
-                stroke="#162033"
-                strokeWidth="1"
-              />
-            </pattern>
             <marker
               id="arrow-muted"
               viewBox="0 0 10 10"
               refX="8"
               refY="5"
-              markerWidth="6"
-              markerHeight="6"
+              markerWidth="5"
+              markerHeight="5"
               orient="auto-start-reverse"
             >
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155" />
             </marker>
             <marker
               id="arrow-hot"
               viewBox="0 0 10 10"
               refX="8"
               refY="5"
-              markerWidth="6"
-              markerHeight="6"
+              markerWidth="5"
+              markerHeight="5"
               orient="auto-start-reverse"
             >
               <path d="M 0 1 L 10 5 L 0 9 z" fill="#FB7185" />
             </marker>
           </defs>
 
-          <rect width="940" height="390" fill="url(#grid-pattern)" />
-
-          {/* Tier Column Headers */}
+          {/* Subtle Tier Guides */}
           {TIER_COLUMNS.map((col) => (
             <g key={col.tier}>
               <line
                 x1={col.x}
                 y1={28}
                 x2={col.x}
-                y2={372}
-                stroke="#1E293B"
-                strokeDasharray="3 6"
+                y2={336}
+                stroke="#162033"
+                strokeDasharray="3 7"
               />
               <text
                 x={col.x}
-                y={22}
+                y={20}
                 textAnchor="middle"
-                fill="#64748B"
+                fill="#475569"
                 fontSize="10"
-                fontWeight="700"
+                fontWeight="600"
                 letterSpacing="1.6"
               >
                 {col.label}
@@ -171,7 +148,7 @@ export function TopologyCanvas({
             </g>
           ))}
 
-          {/* Dependency Edges */}
+          {/* Clean Dependency Paths (hover tooltip instead of colliding labels) */}
           {edges.map((edge, idx) => {
             const src = nodeMap.get(edge.source_key);
             const dst = nodeMap.get(edge.target_key);
@@ -185,54 +162,47 @@ export function TopologyCanvas({
               srcState === "degraded" ||
               dstState === "degraded";
 
-            const x1 = src.pos_x + 76;
+            const sx = src.pos_x + X_OFFSET;
+            const dx = dst.pos_x + X_OFFSET;
+            const x1 = sx + 84;
             const y1 = src.pos_y;
-            const x2 = dst.pos_x - 76;
+            const x2 = dx - 84;
             const y2 = dst.pos_y;
             const midX = (x1 + x2) / 2;
+
             const d =
-              Math.abs(x2 - x1) < 40
-                ? `M ${src.pos_x} ${src.pos_y} Q ${src.pos_x + 70} ${(src.pos_y + dst.pos_y) / 2} ${dst.pos_x} ${dst.pos_y}`
+              Math.abs(dx - sx) < 40
+                ? `M ${sx} ${src.pos_y} Q ${sx + 90} ${(src.pos_y + dst.pos_y) / 2} ${dx} ${dst.pos_y}`
                 : `M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`;
 
-            const labelX = (x1 + x2) / 2;
-            const labelY = (y1 + y2) / 2 - 7;
-
             return (
-              <g key={`${edge.source_key}-${edge.target_key}-${idx}`}>
-                <path
-                  d={d}
-                  fill="none"
-                  stroke={isHot ? "#F43F5E" : "#334155"}
-                  strokeWidth={isHot ? 2.2 : 1.5}
-                  className={isHot ? "edge-flow" : undefined}
-                  markerEnd={isHot ? "url(#arrow-hot)" : "url(#arrow-muted)"}
-                />
-                <text
-                  x={labelX}
-                  y={labelY}
-                  textAnchor="middle"
-                  fill={isHot ? "#FDA4AF" : "#64748B"}
-                  fontSize="10"
-                >
-                  {edge.relation_label}
-                </text>
-              </g>
+              <path
+                key={`${edge.source_key}-${edge.target_key}-${idx}`}
+                d={d}
+                fill="none"
+                stroke={isHot ? "#F43F5E" : "#243249"}
+                strokeWidth={isHot ? 2 : 1.4}
+                className={isHot ? "edge-flow" : undefined}
+                markerEnd={isHot ? "url(#arrow-hot)" : "url(#arrow-muted)"}
+              >
+                <title>{edge.relation_label}</title>
+              </path>
             );
           })}
 
-          {/* Service Nodes */}
+          {/* Calm Service Nodes */}
           {nodes.map((node) => {
             const state = nodeStates.get(node.node_key) ?? "healthy";
             const style = STATE_STYLES[state];
             const isActive = activeServiceKey === node.node_key;
             const isSelected = selectedServiceKey === node.node_key;
             const isRootCause = rootCauseNodeKey === node.node_key;
+            const cx = node.pos_x + X_OFFSET;
 
             return (
               <g
                 key={node.node_key}
-                transform={`translate(${node.pos_x}, ${node.pos_y})`}
+                transform={`translate(${cx}, ${node.pos_y})`}
                 onClick={() =>
                   onSelectService(isSelected ? null : node.node_key)
                 }
@@ -240,64 +210,72 @@ export function TopologyCanvas({
               >
                 {isActive && (
                   <rect
-                    x={-84}
-                    y={-36}
-                    width={168}
-                    height={72}
-                    rx={14}
+                    x={-90}
+                    y={-32}
+                    width={180}
+                    height={64}
+                    rx={13}
                     fill="none"
-                    stroke={style.stroke}
-                    strokeWidth={2}
+                    stroke={style.dot}
+                    strokeWidth={1.6}
                     className="node-pulse"
                   />
                 )}
                 <rect
-                  x={-78}
-                  y={-30}
-                  width={156}
-                  height={60}
+                  x={-84}
+                  y={-26}
+                  width={168}
+                  height={52}
                   rx={10}
                   fill={style.fill}
                   stroke={isSelected ? "#38BDF8" : style.stroke}
-                  strokeWidth={isSelected ? 2.5 : 1.6}
+                  strokeWidth={isSelected ? 2.2 : 1.3}
                 />
-                <circle cx={-60} cy={-9} r={4.5} fill={style.dot} />
+                <circle
+                  cx={-66}
+                  cy={style.label || isRootCause ? -6 : 0}
+                  r={4}
+                  fill={style.dot}
+                />
                 <text
-                  x={-48}
-                  y={-5}
+                  x={-54}
+                  y={style.label || isRootCause ? -2 : 4}
                   fill="#F8FAFC"
-                  fontSize="12"
+                  fontSize="11.5"
                   fontWeight="600"
                 >
-                  {node.label.slice(0, 17)}
+                  {node.label.slice(0, 19)}
                 </text>
-                <text
-                  x={-60}
-                  y={14}
-                  fill="#94A3B8"
-                  fontSize="10"
-                  fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
-                >
-                  {style.label}
-                </text>
+                {style.label && (
+                  <text
+                    x={-54}
+                    y={13}
+                    fill={style.dot}
+                    fontSize="9.5"
+                    fontWeight="600"
+                    fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+                  >
+                    {style.label}
+                  </text>
+                )}
                 {isRootCause && (
-                  <g transform="translate(22, -41)">
+                  <g transform="translate(36, 5)">
                     <rect
                       x={0}
                       y={0}
-                      width={56}
-                      height={16}
+                      width={42}
+                      height={14}
                       rx={4}
-                      fill="#9F1239"
+                      fill="#881337"
                       stroke="#FB7185"
-                      strokeWidth={0.8}
+                      strokeWidth={0.7}
                     />
                     <text
-                      x={28}
-                      y={11}
+                      x={21}
+                      y={10}
                       textAnchor="middle"
                       fill="#FFE4E6"
-                      fontSize="8.5"
+                      fontSize="8"
                       fontWeight="700"
                     >
                       ROOT
@@ -309,7 +287,8 @@ export function TopologyCanvas({
           })}
         </svg>
       </div>
+
+      {footer}
     </div>
   );
 }
-

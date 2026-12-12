@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
-import { Download, ExternalLink, ShieldAlert } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { ArchitecturePanel } from "@/components/ArchitecturePanel";
 import { AuthModal } from "@/components/AuthModal";
 import { GameDayRunner } from "@/components/GameDayRunner";
@@ -22,12 +21,6 @@ interface FaultlineWorkspaceProps {
   backendConfigured: boolean;
   initialUser: SessionUser | null;
 }
-
-const SEVERITY_BADGE: Record<string, string> = {
-  "SEV-1": "border-rose-500/40 bg-rose-500/15 text-rose-300",
-  "SEV-2": "border-amber-500/40 bg-amber-500/15 text-amber-300",
-  "SEV-3": "border-cyan-500/40 bg-cyan-500/15 text-cyan-300"
-};
 
 export function FaultlineWorkspace({
   initialIncidents,
@@ -52,8 +45,7 @@ export function FaultlineWorkspace({
 
   const activeIncident = useMemo(
     () =>
-      incidents.find((item) => item.slug === selectedSlug) ??
-      incidents[0],
+      incidents.find((item) => item.slug === selectedSlug) ?? incidents[0],
     [incidents, selectedSlug]
   );
 
@@ -116,7 +108,7 @@ export function FaultlineWorkspace({
     return latest;
   }, [activeIncident, currentSeconds]);
 
-  const activeFailingCount = useMemo(() => {
+  const activeImpactedCount = useMemo(() => {
     let count = 0;
     for (const st of nodeStates.values()) {
       if (st === "failing" || st === "degraded") count += 1;
@@ -194,113 +186,34 @@ export function FaultlineWorkspace({
   }
 
   return (
-    <div className="min-h-screen bg-[#090D16]">
+    <div className="flex min-h-screen flex-col bg-[#090D16]">
       <Navbar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
-        backendMode={backendMode}
+        incidents={incidents}
+        selectedSlug={activeIncident.slug}
+        onSelectIncident={handleSelectIncident}
+        canShareReport={!activeIncident.id.startsWith("draft-")}
+        onExportMarkdown={handleExportMarkdown}
         user={user}
         onOpenAuth={() => setAuthModalOpen(true)}
         onSignOut={handleSignOut}
       />
 
-      <main className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
-        {/* Scenario Bar */}
-        <section className="rounded-xl border border-slate-800 bg-[#101726] p-4">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className={`rounded border px-2 py-0.5 font-mono text-[11px] font-semibold ${
-                    SEVERITY_BADGE[activeIncident.severity] ?? ""
-                  }`}
-                >
-                  {activeIncident.severity}
-                </span>
-                <span className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-[11px] uppercase text-slate-300">
-                  {activeIncident.status}
-                </span>
-                <h1 className="text-base font-semibold text-white sm:text-lg">
-                  {activeIncident.title}
-                </h1>
-              </div>
-              <p className="max-w-3xl text-xs leading-relaxed text-slate-400">
-                {activeIncident.summary}
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <label htmlFor="incident-select" className="sr-only">
-                Select incident scenario
-              </label>
-              <select
-                id="incident-select"
-                value={activeIncident.slug}
-                onChange={(e) => handleSelectIncident(e.target.value)}
-                className="rounded-lg border border-slate-700 bg-[#090D16] px-3 py-2 text-xs font-medium text-slate-100 focus:border-cyan-500 focus:outline-none"
-              >
-                {incidents.map((item) => (
-                  <option key={item.slug} value={item.slug}>
-                    {item.severity} · {item.title}
-                  </option>
-                ))}
-              </select>
-
-              <button
-                type="button"
-                onClick={handleExportMarkdown}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#090D16] px-3 py-2 text-xs font-medium text-slate-200 transition hover:border-slate-500 hover:text-white"
-              >
-                <Download className="h-3.5 w-3.5" />
-                <span>Export COE</span>
-              </button>
-
-              {!activeIncident.id.startsWith("draft-") && (
-                <Link
-                  href={`/share/${activeIncident.slug}`}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-3 py-2 text-xs font-medium text-cyan-200 transition hover:bg-cyan-500/20"
-                >
-                  <span>COE Report</span>
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </Link>
-              )}
-            </div>
-          </div>
-        </section>
-
+      <main className="mx-auto w-full max-w-6xl flex-1 space-y-5 px-4 py-6 sm:px-6">
         {activeTab === "replay" && (
           <>
             <MetricsStrip
+              title={activeIncident.title}
+              severity={activeIncident.severity}
+              summary={activeIncident.summary}
               metrics={activeIncident.metrics}
-              activeFailingCount={activeFailingCount}
+              activeImpactedCount={activeImpactedCount}
               totalNodes={activeIncident.nodes.length}
             />
 
-            <PlaybackControls
-              events={activeIncident.events}
-              currentSeconds={currentSeconds}
-              maxSeconds={maxSeconds}
-              isPlaying={isPlaying}
-              speed={speed}
-              onTogglePlay={() => {
-                if (currentSeconds >= maxSeconds) setCurrentSeconds(0);
-                setIsPlaying((p) => !p);
-              }}
-              onReset={() => {
-                setIsPlaying(false);
-                setCurrentSeconds(0);
-              }}
-              onStepPrev={handleStepPrev}
-              onStepNext={handleStepNext}
-              onSeek={(sec) => {
-                setIsPlaying(false);
-                setCurrentSeconds(sec);
-              }}
-              onChangeSpeed={setSpeed}
-            />
-
             <div className="grid gap-5 lg:grid-cols-12">
-              <div className="space-y-4 lg:col-span-7">
+              <div className="space-y-3 lg:col-span-7">
                 <TopologyCanvas
                   nodes={activeIncident.nodes}
                   edges={activeIncident.edges}
@@ -309,17 +222,41 @@ export function FaultlineWorkspace({
                   selectedServiceKey={selectedServiceKey}
                   rootCauseNodeKey={activeIncident.root_cause_node_key}
                   onSelectService={setSelectedServiceKey}
+                  footer={
+                    <PlaybackControls
+                      events={activeIncident.events}
+                      currentSeconds={currentSeconds}
+                      maxSeconds={maxSeconds}
+                      isPlaying={isPlaying}
+                      speed={speed}
+                      onTogglePlay={() => {
+                        if (currentSeconds >= maxSeconds) setCurrentSeconds(0);
+                        setIsPlaying((p) => !p);
+                      }}
+                      onReset={() => {
+                        setIsPlaying(false);
+                        setCurrentSeconds(0);
+                      }}
+                      onStepPrev={handleStepPrev}
+                      onStepNext={handleStepNext}
+                      onSeek={(sec) => {
+                        setIsPlaying(false);
+                        setCurrentSeconds(sec);
+                      }}
+                      onChangeSpeed={setSpeed}
+                    />
+                  }
                 />
 
-                <div className="rounded-xl border border-slate-800 bg-[#101726] p-4">
-                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-rose-300">
-                    <ShieldAlert className="h-4 w-4" />
-                    <span>Verified Root Cause Analysis</span>
-                  </div>
-                  <p className="mt-2 text-xs leading-relaxed text-slate-300">
+                <details className="group rounded-xl border border-slate-800/70 bg-[#0D1320]/60 px-4 py-2.5 text-xs">
+                  <summary className="flex cursor-pointer list-none items-center justify-between font-medium text-slate-300 hover:text-white">
+                    <span>Root Cause Analysis</span>
+                    <ChevronDown className="h-3.5 w-3.5 text-slate-500 transition group-open:rotate-180" />
+                  </summary>
+                  <p className="mt-2 leading-relaxed text-slate-400">
                     {activeIncident.root_cause}
                   </p>
-                </div>
+                </details>
               </div>
 
               <div className="lg:col-span-5">
@@ -358,6 +295,33 @@ export function FaultlineWorkspace({
         {activeTab === "architecture" && <ArchitecturePanel />}
       </main>
 
+      <footer className="border-t border-slate-800/60">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 text-[11px] text-slate-500 sm:px-6">
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                backendMode === "amplify-postgres" ? "bg-emerald-400" : "bg-amber-400"
+              }`}
+            />
+            {backendMode === "amplify-postgres"
+              ? "AWS Amplify Gen 3 · Aurora Postgres 17"
+              : "Local Preview Mode"}
+          </span>
+
+          <button
+            type="button"
+            onClick={() =>
+              setActiveTab(activeTab === "architecture" ? "replay" : "architecture")
+            }
+            className="hover:text-slate-300"
+          >
+            {activeTab === "architecture"
+              ? "Back to Replay"
+              : "AWS Stack · $0/mo Basic Plan"}
+          </button>
+        </div>
+      </footer>
+
       <AuthModal
         open={authModalOpen}
         backendConfigured={backendConfigured}
@@ -368,4 +332,3 @@ export function FaultlineWorkspace({
     </div>
   );
 }
-

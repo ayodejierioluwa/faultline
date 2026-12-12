@@ -1,125 +1,139 @@
 "use client";
 
-import { Activity, Cpu, FileCode2, Play, ShieldCheck, User, LogOut } from "lucide-react";
-import type { BackendMode } from "@/lib/amplify-backend";
-import type { SessionUser } from "@/types/incident";
+import Link from "next/link";
+import { Activity, Download, ExternalLink, LogOut, User } from "lucide-react";
+import type { Incident, SessionUser } from "@/types/incident";
 
 export type WorkspaceTab = "replay" | "ingest" | "gameday" | "architecture";
 
 interface NavbarProps {
   activeTab: WorkspaceTab;
   onSelectTab: (tab: WorkspaceTab) => void;
-  backendMode: BackendMode;
+  incidents: Incident[];
+  selectedSlug: string;
+  onSelectIncident: (slug: string) => void;
+  canShareReport: boolean;
+  onExportMarkdown: () => void;
   user: SessionUser | null;
   onOpenAuth: () => void;
   onSignOut: () => void;
 }
 
-const NAV_ITEMS: Array<{ id: WorkspaceTab; label: string; icon: typeof Play }> = [
-  { id: "replay", label: "Flight Recorder", icon: Play },
-  { id: "ingest", label: "Log-to-Graph", icon: FileCode2 },
-  { id: "gameday", label: "GameDay Drills", icon: ShieldCheck },
-  { id: "architecture", label: "AWS Stack", icon: Cpu }
+const NAV_ITEMS: Array<{ id: WorkspaceTab; label: string }> = [
+  { id: "replay", label: "Replay" },
+  { id: "ingest", label: "Parse Logs" },
+  { id: "gameday", label: "Drill" }
 ];
 
 export function Navbar({
   activeTab,
   onSelectTab,
-  backendMode,
+  incidents,
+  selectedSlug,
+  onSelectIncident,
+  canShareReport,
+  onExportMarkdown,
   user,
   onOpenAuth,
   onSignOut
 }: NavbarProps) {
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-800/90 bg-[#090D16]/95 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-cyan-500/40 bg-cyan-500/10 text-cyan-300">
-            <Activity className="h-5 w-5" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-base font-semibold tracking-tight text-white">
-                Faultline
-              </span>
-              <span className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-slate-300">
-                Amplify Gen 3
-              </span>
-            </div>
-            <p className="hidden text-xs text-slate-400 sm:block">
-              Incident Flight Recorder &amp; Living Runbook OS
-            </p>
-          </div>
+    <header className="sticky top-0 z-30 border-b border-slate-800/70 bg-[#090D16]/90 backdrop-blur">
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+        {/* Left: Wordmark + Compact Scenario Picker */}
+        <div className="flex min-w-0 items-center gap-3">
+          <button
+            type="button"
+            onClick={() => onSelectTab("replay")}
+            className="flex items-center gap-2 text-left"
+          >
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-cyan-500/30 bg-cyan-500/10 text-cyan-300">
+              <Activity className="h-4 w-4" />
+            </span>
+            <span className="text-sm font-semibold tracking-tight text-white">
+              Faultline
+            </span>
+          </button>
+
+          <span className="hidden text-slate-700 sm:inline">/</span>
+
+          <label htmlFor="incident-select" className="sr-only">
+            Select incident scenario
+          </label>
+          <select
+            id="incident-select"
+            value={selectedSlug}
+            onChange={(e) => onSelectIncident(e.target.value)}
+            className="max-w-[200px] truncate rounded-md border border-slate-800 bg-[#0D1320] px-2.5 py-1 text-xs text-slate-200 transition hover:border-slate-700 focus:border-cyan-500 focus:outline-none sm:max-w-[250px]"
+          >
+            {incidents.map((item) => (
+              <option key={item.slug} value={item.slug}>
+                {item.severity} · {item.title}
+              </option>
+            ))}
+          </select>
         </div>
 
+        {/* Center: 3 Calm Mode Tabs */}
         <nav
           aria-label="Workspace modes"
-          className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-800 bg-[#101726] p-1"
+          className="hidden items-center gap-1 rounded-lg border border-slate-800/80 bg-[#0D1320] p-0.5 md:flex"
         >
           {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
             const active = activeTab === item.id;
             return (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => onSelectTab(item.id)}
-                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition ${
+                className={`rounded-md px-3 py-1 text-xs font-medium transition ${
                   active
-                    ? "bg-cyan-500/15 text-cyan-300 shadow-inner ring-1 ring-cyan-500/40"
-                    : "text-slate-400 hover:bg-slate-800/70 hover:text-slate-200"
+                    ? "bg-slate-800 text-white"
+                    : "text-slate-400 hover:text-slate-200"
                 }`}
               >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{item.label}</span>
+                {item.label}
               </button>
             );
           })}
         </nav>
 
-        <div className="flex items-center gap-2.5">
-          <span
-            title={
-              backendMode === "amplify-postgres"
-                ? "Connected to AWS Amplify Gen 3 Managed PostgreSQL 17"
-                : "Running in zero-config Local Preview mode with seeded scenarios"
-            }
-            className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium md:inline-flex ${
-              backendMode === "amplify-postgres"
-                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-                : "border-amber-500/30 bg-amber-500/10 text-amber-200"
-            }`}
+        {/* Right: Quiet Actions + Auth */}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onExportMarkdown}
+            title="Export COE Markdown"
+            className="hidden items-center gap-1 rounded-md px-2.5 py-1.5 text-xs text-slate-400 transition hover:bg-slate-800/70 hover:text-slate-100 sm:inline-flex"
           >
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${
-                backendMode === "amplify-postgres" ? "bg-emerald-400" : "bg-amber-400"
-              }`}
-            />
-            {backendMode === "amplify-postgres"
-              ? "Aurora Postgres Live"
-              : "Local Preview Mode"}
-          </span>
+            <Download className="h-3.5 w-3.5" />
+            <span>Export</span>
+          </button>
+
+          {canShareReport && (
+            <Link
+              href={`/share/${selectedSlug}`}
+              className="hidden items-center gap-1 rounded-md px-2.5 py-1.5 text-xs text-slate-400 transition hover:bg-slate-800/70 hover:text-cyan-200 sm:inline-flex"
+            >
+              <span>COE</span>
+              <ExternalLink className="h-3 w-3" />
+            </Link>
+          )}
 
           {user ? (
-            <div className="flex items-center gap-2">
-              <span className="hidden items-center gap-1.5 rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-300 sm:inline-flex">
-                <User className="h-3.5 w-3.5 text-cyan-400" />
-                <span>{user.name || user.email}</span>
-              </span>
-              <button
-                type="button"
-                onClick={onSignOut}
-                className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-600 hover:text-white"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                <span>Sign out</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={onSignOut}
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-800 bg-[#0D1320] px-2.5 py-1 text-xs text-slate-300 transition hover:border-slate-700 hover:text-white"
+            >
+              <LogOut className="h-3.5 w-3.5 text-slate-400" />
+              <span className="hidden sm:inline">{user.name || user.email}</span>
+            </button>
           ) : (
             <button
               type="button"
               onClick={onOpenAuth}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-cyan-200"
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-800 bg-[#0D1320] px-2.5 py-1 text-xs font-medium text-slate-300 transition hover:border-slate-700 hover:text-white"
             >
               <User className="h-3.5 w-3.5 text-cyan-400" />
               <span>Sign in</span>
@@ -127,7 +141,25 @@ export function Navbar({
           )}
         </div>
       </div>
+
+      {/* Mobile Nav Strip */}
+      <div className="flex items-center justify-center gap-1 border-t border-slate-800/60 px-4 py-1.5 md:hidden">
+        {NAV_ITEMS.map((item) => {
+          const active = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => onSelectTab(item.id)}
+              className={`rounded-md px-3 py-1 text-xs font-medium transition ${
+                active ? "bg-slate-800 text-white" : "text-slate-400"
+              }`}
+            >
+              {item.label}
+            </button>
+          );
+        })}
+      </div>
     </header>
   );
 }
-

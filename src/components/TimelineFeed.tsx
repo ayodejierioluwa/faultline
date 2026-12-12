@@ -1,7 +1,7 @@
 "use client";
 
 import { formatOffsetClock } from "@/lib/format";
-import type { EventType, TimelineEvent } from "@/types/incident";
+import type { ServiceState, TimelineEvent } from "@/types/incident";
 
 interface TimelineFeedProps {
   events: TimelineEvent[];
@@ -10,13 +10,11 @@ interface TimelineFeedProps {
   onJumpToEvent: (offsetSeconds: number) => void;
 }
 
-const EVENT_BADGE_STYLES: Record<EventType, string> = {
-  alert: "border-amber-500/40 bg-amber-500/15 text-amber-300",
-  symptom: "border-rose-500/40 bg-rose-500/15 text-rose-300",
-  action: "border-slate-600 bg-slate-800 text-slate-300",
-  decision: "border-violet-500/40 bg-violet-500/15 text-violet-300",
-  mitigation: "border-cyan-500/40 bg-cyan-500/15 text-cyan-300",
-  recovery: "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
+const STATE_DOT: Record<ServiceState, string> = {
+  healthy: "bg-emerald-400",
+  degraded: "bg-amber-400",
+  failing: "bg-rose-400",
+  recovering: "bg-cyan-400"
 };
 
 export function TimelineFeed({
@@ -29,82 +27,75 @@ export function TimelineFeed({
     ? events.filter((ev) => ev.service_key === selectedServiceKey)
     : events;
 
-  // Determine the latest event that has occurred at or before currentSeconds
-  let latestActiveIdx = -1;
+  let activeIdx = -1;
   filtered.forEach((ev, idx) => {
-    if (ev.offset_seconds <= currentSeconds) latestActiveIdx = idx;
+    if (ev.offset_seconds <= currentSeconds) activeIdx = idx;
   });
 
+  const activeEvent = activeIdx >= 0 ? filtered[activeIdx] : filtered[0] ?? null;
+
   return (
-    <div className="flex h-full flex-col rounded-xl border border-slate-800 bg-[#101726] p-4">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <div>
-          <h2 className="text-sm font-semibold text-white">
-            War-Room &amp; Telemetry Stream
+    <div className="flex h-full flex-col gap-3">
+      {/* Focused Spotlight Card for Current Moment */}
+      {activeEvent && (
+        <div className="rounded-2xl border border-slate-800/90 bg-[#0D1320] p-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-cyan-300 tabular-nums">
+              <span
+                className={`h-2 w-2 rounded-full ${STATE_DOT[activeEvent.service_state]}`}
+              />
+              {formatOffsetClock(activeEvent.offset_seconds)} · {activeEvent.service_key}
+            </span>
+            {activeEvent.metric_label && activeEvent.metric_value && (
+              <span className="font-mono text-[11px] text-slate-300 tabular-nums">
+                {activeEvent.metric_label}:{" "}
+                <strong className="text-white">{activeEvent.metric_value}</strong>
+              </span>
+            )}
+          </div>
+          <h2 className="mt-2 text-sm font-semibold text-white">
+            {activeEvent.title}
           </h2>
-          <p className="text-xs text-slate-400">
-            {selectedServiceKey
-              ? `Filtered to ${selectedServiceKey} (${filtered.length} events)`
-              : `${filtered.length} chronological events`}
+          <p className="mt-1 text-xs leading-relaxed text-slate-400">
+            {activeEvent.detail}
           </p>
         </div>
-      </div>
+      )}
 
-      <div className="max-h-[410px] space-y-2.5 overflow-y-auto pr-1">
-        {filtered.map((ev, idx) => {
-          const isReached = ev.offset_seconds <= currentSeconds;
-          const isCurrent = idx === latestActiveIdx;
+      {/* Quiet Borderless Scannable Timeline List */}
+      <div className="flex-1 rounded-2xl border border-slate-800/70 bg-[#0D1320]/60 p-2">
+        <div className="max-h-[250px] space-y-0.5 overflow-y-auto pr-1">
+          {filtered.map((ev, idx) => {
+            const isReached = ev.offset_seconds <= currentSeconds;
+            const isCurrent = idx === activeIdx;
 
-          return (
-            <button
-              key={`${ev.offset_seconds}-${ev.service_key}-${idx}`}
-              type="button"
-              onClick={() => onJumpToEvent(ev.offset_seconds)}
-              className={`w-full rounded-lg border p-3 text-left transition ${
-                isCurrent
-                  ? "border-cyan-500/70 bg-cyan-500/10 shadow-sm"
-                  : isReached
-                  ? "border-slate-700/80 bg-[#090D16]"
-                  : "border-slate-800/70 bg-[#090D16]/50 opacity-55 hover:opacity-90"
-              }`}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-xs font-semibold text-cyan-300 tabular-nums">
-                    {formatOffsetClock(ev.offset_seconds)}
-                  </span>
-                  <span
-                    className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase ${
-                      EVENT_BADGE_STYLES[ev.event_type]
-                    }`}
-                  >
-                    {ev.event_type}
-                  </span>
-                  <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
-                    {ev.service_key}
-                  </span>
-                </div>
-                {ev.metric_label && ev.metric_value && (
-                  <span className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-[10px] text-slate-200 tabular-nums">
-                    {ev.metric_label}: {ev.metric_value}
-                  </span>
-                )}
-              </div>
-
-              <h3 className="mt-1.5 text-xs font-semibold text-slate-100">
-                {ev.title}
-              </h3>
-              <p className="mt-1 text-xs leading-relaxed text-slate-400">
-                {ev.detail}
-              </p>
-              <div className="mt-1.5 font-mono text-[10px] text-slate-500">
-                actor: @{ev.actor}
-              </div>
-            </button>
-          );
-        })}
+            return (
+              <button
+                key={`${ev.offset_seconds}-${ev.service_key}-${idx}`}
+                type="button"
+                onClick={() => onJumpToEvent(ev.offset_seconds)}
+                className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition ${
+                  isCurrent
+                    ? "bg-slate-800/90 text-white"
+                    : isReached
+                    ? "text-slate-300 hover:bg-slate-800/40"
+                    : "text-slate-500 opacity-60 hover:bg-slate-800/30 hover:opacity-95"
+                }`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${STATE_DOT[ev.service_state]}`}
+                />
+                <span className="w-14 shrink-0 font-mono text-[11px] text-slate-400 tabular-nums">
+                  {formatOffsetClock(ev.offset_seconds)}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-xs font-medium">
+                  {ev.title}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
 }
-
